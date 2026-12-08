@@ -100,12 +100,23 @@ cd ai-avatar-youcode
 ### 2. Configurer l'environnement
 
 ```bash
-cp .env.example .env
+cp .env.example .env                        # variables du backend
+cp frontend/.env.example frontend/.env      # variables du frontend (Vite)
 ```
 
-Sous Windows (PowerShell) : `Copy-Item .env.example .env`
+Sous Windows (PowerShell) : `Copy-Item .env.example .env` puis
+`Copy-Item frontend/.env.example frontend/.env`
 
 Ouvrir `.env` et remplir au minimum `POSTGRES_PASSWORD` et `SECRET_KEY`.
+
+> **Deux fichiers `.env` distincts.** Vite ne lit que `frontend/.env` et
+> uniquement les variables préfixées `VITE_`. Le backend lit le `.env` de la
+> racine. Les deux sont ignorés par Git.
+
+> **Port 8000 déjà utilisé ?** Certaines applications locales occupent déjà ce
+> port. Dans ce cas, lancer le backend sur 8010
+> (`uvicorn app.main:app --reload --port 8010`) et mettre
+> `VITE_PROXY_TARGET=http://localhost:8010` dans `frontend/.env`.
 
 ### 3. Base de données (Docker)
 
