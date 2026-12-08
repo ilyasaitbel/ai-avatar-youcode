@@ -1,0 +1,13 @@
+# ============================================================
+#  Dépendances de développement et de test — AI Avatar
+#  Installation :
+#      pip install -r requirements-dev.txt
+# ============================================================
+
+-r requirements.txt
+
+# --- Tests ---
+pytest==9.2.0
+# httpx2 est le client HTTP requis par starlette.testclient (FastAPI >= 0.165).
+# L'ancien paquet `httpx` déclenche un StarletteDeprecationWarning.
+httpx2==2.18.1

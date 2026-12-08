@@ -1,0 +1,117 @@
+# ============================================================
+#  .gitignore — AI Avatar (YouCode)
+#  Objectif : ne jamais versionner de secret, de dépendance
+#  installée, de données lourdes ou de fichier généré.
+# ============================================================
+
+# ---------- Secrets et configuration locale ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environnements virtuels
+.venv/
+venv/
+ENV/
+env/
+
+# Tests et couverture
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Node / Frontend ----------
+node_modules/
+.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# Build Vite
+frontend/dist/
+frontend/.vite/
+dist-ssr/
+*.local
+
+# ---------- Données et modèles ----------
+# Les datasets bruts volumineux ne sont pas versionnés ;
+# leur provenance est documentée dans data/README.md
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/models/*
+!data/models/.gitkeep
+
+# Base vectorielle ChromaDB (régénérable)
+chroma_db/
+chroma/
+*.sqlite3
+*.db
+
+# Fichiers uploadés par les utilisateurs
+uploads/
+media/
+
+# ---------- MLflow ----------
+mlruns/
+mlartifacts/
+mlflow.db
+
+# ---------- Audio / modèles 3D lourds ----------
+*.vrm
+*.glb
+*.gltf
+*.fbx
+*.blend
+*.wav
+*.mp3
+*.ogg
+*.webm
+
+# ---------- IDE / OS ----------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Divers ----------
+*.log
+logs/
+tmp/
+.cache/

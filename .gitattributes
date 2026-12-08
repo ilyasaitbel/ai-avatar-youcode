@@ -1,0 +1,36 @@
+# ============================================================
+#  .gitattributes — normalisation des fins de ligne
+#
+#  Objectif : un seul style de fin de ligne dans le repository
+#  (LF), quel que soit l'OS du développeur. Cela évite les diffs
+#  illisibles et les « LF will be replaced by CRLF » à répétition.
+# ============================================================
+
+# Par défaut : détection automatique, stockage en LF
+* text=auto eol=lf
+
+# Fichiers qui doivent rester en LF côté serveur (Docker, CI)
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# Scripts Windows : CRLF obligatoire
+*.bat       text eol=crlf
+*.ps1       text eol=crlf
+
+# Fichiers binaires : aucune conversion
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.webp      binary
+*.ico       binary
+*.vrm       binary
+*.glb       binary
+*.gltf      binary
+*.joblib    binary
+*.pkl       binary
+*.wav       binary
+*.mp3       binary
+*.pdf       binary

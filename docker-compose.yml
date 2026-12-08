@@ -1,0 +1,43 @@
+# ============================================================
+#  docker-compose.yml — AI Avatar
+#
+#  Phase 01 : uniquement les services d'infrastructure nécessaires
+#  au développement (PostgreSQL). Les services backend / frontend /
+#  MLflow / Prometheus / Grafana seront ajoutés en Phase 15.
+#
+#  Démarrage :
+#      docker compose up -d
+#  Arrêt :
+#      docker compose down
+#  Arrêt + suppression des données :
+#      docker compose down -v
+# ============================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ai_avatar_db
+    restart: unless-stopped
+    environment:
+      # Les valeurs viennent du fichier .env (copié depuis .env.example).
+      # Les valeurs après ":-" sont des valeurs de repli pour le dev local.
+      POSTGRES_USER: ${POSTGRES_USER:-ai_avatar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_local_env}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_avatar}
+    ports:
+      # Exposé sur l'hôte pour permettre à uvicorn (hors Docker) d'y accéder.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Attend que PostgreSQL accepte réellement les connexions
+      # avant de déclarer le service "healthy".
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_avatar} -d ${POSTGRES_DB:-ai_avatar}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    name: ai_avatar_postgres_data

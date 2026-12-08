@@ -1,0 +1,14 @@
+# ============================================================
+#  Dépendances d'exécution du backend — AI Avatar
+#  Versions figées : elles ont été installées et testées ensemble.
+#  Installation :
+#      pip install -r requirements.txt
+# ============================================================
+
+# --- Framework web ---
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+
+# --- Validation et configuration ---
+pydantic==2.14.4
+pydantic-settings==2.16.4

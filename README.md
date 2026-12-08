@@ -1,0 +1,231 @@
+# AI Avatar — Multilingual Business Virtual Assistant
+
+> Projet de fin de formation **YouCode**
+> Assistant virtuel d'entreprise incarné par un avatar 3D de style anime :
+> il écoute, comprend, répond à la voix en **français, anglais et arabe**, et
+> s'appuie sur les **documents officiels de l'entreprise** (RAG) plutôt que sur
+> son imagination.
+
+![Statut](https://img.shields.io/badge/phase-01%20%E2%80%94%20initialisation-blue)
+![Backend](https://img.shields.io/badge/backend-FastAPI-009688)
+![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61dafb)
+![Licence](https://img.shields.io/badge/licence-MIT-lightgrey)
+
+---
+
+## Sommaire
+
+- [Le projet en 30 secondes](#le-projet-en-30-secondes)
+- [Fonctionnalités](#fonctionnalités)
+- [Stack technique](#stack-technique)
+- [Démarrage rapide](#démarrage-rapide)
+- [Structure du repository](#structure-du-repository)
+- [Documentation](#documentation)
+- [Avancement](#avancement)
+- [Limites assumées](#limites-assumées)
+
+---
+
+## Le projet en 30 secondes
+
+Un client arrive sur le site de l'entreprise. Un avatar anime l'accueille,
+cligne des yeux, et lui demande comment il peut aider.
+
+Le client **parle** dans son micro. L'avatar :
+
+1. transcrit la question (Speech-to-Text, langue détectée automatiquement) ;
+2. cherche la réponse **dans les documents de l'entreprise** (recherche
+   sémantique dans une base vectorielle) ;
+3. fait rédiger la réponse par un LLM, en la contraignant au contexte trouvé ;
+4. vérifie que la réponse n'invente rien (Safety Agent) ;
+5. la prononce avec une voix de synthèse ;
+6. **anime sa bouche et son visage** pendant qu'il parle.
+
+Si l'information n'est pas dans les documents, l'avatar le dit clairement.
+Chaque réponse affiche ses **sources**.
+
+---
+
+## Fonctionnalités
+
+| Domaine | Contenu | État |
+|---|---|---|
+| 🧍 Avatar 3D | Modèle VRM anime, animations idle, clignement, expressions, tenues | ⏳ Phase 06 |
+| 🗣️ Voix | Micro, STT Whisper, TTS, 3 langues, lip sync | ⏳ Phase 07 |
+| 💬 Chat | Chat texte, historique, contexte conversationnel | ⏳ Phase 05 |
+| 🧠 IA | LLM + prompt système métier + réponses de secours | ⏳ Phase 10 |
+| 📚 RAG | Upload PDF/TXT/DOCX, chunking, embeddings, ChromaDB, sources | ⏳ Phase 09 |
+| 🤖 Multi-agents | Orchestrator, Knowledge, Language & Speech, Safety (LangGraph) | ⏳ Phase 10 |
+| 📊 Machine Learning | Classifieur d'intentions (5 classes) + MLflow | ⏳ Phase 08 |
+| 📈 Dashboard | Documents, historique, statistiques, performances | ⏳ Phase 05 |
+| 🔐 Sécurité | JWT, rôles, hashage, isolation par entreprise | ⏳ Phase 04 |
+| 🐳 DevOps | Docker, Compose, CI GitHub Actions, Prometheus/Grafana | ⏳ Phase 15 |
+
+Légende : ✅ terminé et testé · 🚧 en cours · ⏳ planifié
+
+---
+
+## Stack technique
+
+**Frontend** — React 18, Vite 6, JavaScript, Three.js, React Three Fiber, three-vrm
+**Backend** — Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, JWT
+**IA** — LangChain, LangGraph, LLM (API compatible OpenAI), faster-whisper, Piper TTS
+**RAG** — sentence-transformers (multilingue), ChromaDB
+**ML** — scikit-learn, pandas, joblib, MLflow
+**Données** — PostgreSQL 16, ChromaDB
+**DevOps** — Docker, Docker Compose, GitHub Actions, Prometheus, Grafana
+
+Chaque choix est justifié dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+---
+
+## Démarrage rapide
+
+### Prérequis
+
+| Outil | Version minimale | Vérifier |
+|---|---|---|
+| Python | 3.11+ | `python --version` |
+| Node.js | 20+ | `node -v` |
+| Docker Desktop | 24+ | `docker --version` |
+| Git | 2.40+ | `git --version` |
+
+### 1. Cloner le repository
+
+```bash
+git clone https://github.com/ilyasaitbel/ai-avatar-youcode.git
+cd ai-avatar-youcode
+```
+
+### 2. Configurer l'environnement
+
+```bash
+cp .env.example .env
+```
+
+Sous Windows (PowerShell) : `Copy-Item .env.example .env`
+
+Ouvrir `.env` et remplir au minimum `POSTGRES_PASSWORD` et `SECRET_KEY`.
+
+### 3. Base de données (Docker)
+
+```bash
+docker compose up -d
+docker compose ps        # le service "db" doit être "healthy"
+```
+
+### 4. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+Vérifier : <http://localhost:8000/api/v1/health> → `{"status":"ok", ...}`
+Documentation interactive : <http://localhost:8000/docs>
+
+### 5. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Ouvrir <http://localhost:5173> — la page affiche l'état réel du backend.
+
+### 6. Tests
+
+```bash
+# Backend
+cd backend && pytest -v
+
+# Frontend
+cd frontend && npm run test -- --run
+```
+
+---
+
+## Structure du repository
+
+```
+ai-avatar-youcode/
+├── frontend/          # SPA React + Vite (avatar, chat, voix, dashboard)
+├── backend/
+│   ├── app/           # application FastAPI (api, core, models, schemas, services)
+│   ├── ai/            # agents LangGraph, RAG, speech, guardrails, ML
+│   └── tests/         # tests pytest
+├── data/              # raw / processed / models (non versionnés)
+├── pipelines/etl/     # pipelines de données
+├── mlops/             # docker, monitoring, ci-cd
+├── docs/              # spécification, architecture, UML, rapport
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+Détail et justification : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §4.
+
+---
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) | Reformulation, acteurs, besoins OBL/REC/OPT, critères d'acceptation |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Architecture, justification de chaque technologie, flux d'une requête |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Les 17 phases, jalons, risques, conventions de commit |
+
+---
+
+## Avancement
+
+| Phase | Description | État |
+|---|---|---|
+| 01 | GitHub & initialisation | ✅ |
+| 02 | Analyse & conception (UML) | ⏳ |
+| 03 | Base de données | ⏳ |
+| 04 | Backend FastAPI & auth | ⏳ |
+| 05 | Frontend React | ⏳ |
+| 06 | Avatar 3D | ⏳ |
+| 07 | Speech & Lip Sync | ⏳ |
+| 08 | Machine Learning | ⏳ |
+| 09 | RAG | ⏳ |
+| 10 | Multi-Agent | ⏳ |
+| 11 | Intégration globale | ⏳ |
+| 12 | Data Engineering | ⏳ |
+| 13 | Sécurité | ⏳ |
+| 14 | Tests globaux | ⏳ |
+| 15 | Docker & MLOps | ⏳ |
+| 16 | Déploiement | ⏳ |
+| 17 | Livraison | ⏳ |
+
+---
+
+## Limites assumées
+
+Ce projet ne prétend pas faire ce qu'il ne fait pas :
+
+- **Lip sync** : approximation par enveloppe énergétique de l'audio (Web Audio
+  API), pas un alignement phonétique exact.
+- **Vêtements** : catalogue de matériaux, accessoires et modèles VRM
+  interchangeables. L'import d'image extrait une palette de couleurs — il ne
+  génère pas de vêtement 3D.
+- **LLM** : modèle existant appelé via API (ou petit modèle local en secours),
+  pas un modèle entraîné maison.
+- **Périmètre** : l'assistant répond sur les documents de l'entreprise, pas sur
+  le monde entier.
+
+---
+
+## Auteur
+
+**Ilyas Ait Bel** — YouCode
+Repository : <https://github.com/ilyasaitbel/ai-avatar-youcode>
+
+## Licence
+
+MIT — voir `LICENSE` (ajouté en Phase 17).
