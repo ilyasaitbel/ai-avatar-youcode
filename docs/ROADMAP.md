@@ -2,6 +2,10 @@
 
 > Ordre d'exécution non négociable. **Une phase n'est validée que si elle est
 > testée réellement**, puis commitée et poussée séparément.
+>
+> **Planning daté** : voir [`PLANNING.md`](PLANNING.md) — 16 semaines, dépôt le
+> 26/03/2027. **Conformité au brief officiel** : voir
+> [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md).
 
 ---
 
@@ -32,16 +36,16 @@ Règles de progression :
 | 05 | Frontend React | Interface utilisable | Routing, pages, design responsive, chat, auth, dashboard, client API | 04 |
 | 06 | Avatar 3D | L'avatar existe | Scène R3F, VRM chargé, idle/clignement, expressions, tenues, import palette | 05 |
 | 07 | Speech & Lip Sync | L'avatar parle | Micro, STT, TTS, 3 langues, lecture audio, visèmes synchronisés | 06 |
-| 08 | Machine Learning | Classifier les demandes | Dataset, EDA, entraînement, évaluation, MLflow, modèle joblib, endpoint `/ml/predict` | 04 |
+| 08 | Machine Learning | Classifier les demandes | Dataset, EDA, entraînement, **optimisation GridSearchCV**, évaluation, MLflow, modèle joblib, endpoint `/ml/predict` | 04 |
 | 09 | RAG | Répondre avec les documents | Upload, extraction, chunking, embeddings, Chroma, retrieval, sources, tests | 04 |
-| 10 | Multi-Agent | Orchestrer l'intelligence | 4 agents LangGraph, état, mémoire, guardrails, tests unitaires + intégration | 07, 08, 09 |
-| 11 | Intégration globale | Tout fait UNE application | Scénario bout en bout : voix → texte → agents → RAG → voix → lèvres | 05–10 |
+| 10 | Multi-Agent | Orchestrer l'intelligence | 4 agents LangGraph, état, **Tools LangChain**, **serveur MCP**, **mémoire court + long terme**, guardrails, tests unitaires + intégration | 07, 08, 09 |
+| 11 | Intégration globale | Tout fait UNE application | Scénario bout en bout : voix → texte → agents → RAG → voix → lèvres + **évaluation qualité des réponses (jeu d'or)** | 05–10 |
 | 12 | Data Engineering | Industrialiser les données | Pipeline ETL, contrôles qualité, logs, rapport, orchestration | 09 |
-| 13 | Sécurité | Durcir l'ensemble | Authz, validation fichiers, anti-injection, secrets, tests de sécurité | 11 |
-| 14 | Tests globaux | Prouver la stabilité | Suite complète, tests E2E, rapport de tests, corrections bloquantes | 13 |
+| 13 | Sécurité | Durcir l'ensemble | Authz, validation fichiers, anti-injection, secrets, tests de sécurité, **checklist OWASP**, **registre RGPD**, **conformité AI Act** | 11 |
+| 14 | Tests globaux | Prouver la stabilité | Suite complète, tests E2E, **mesure de couverture (pytest-cov / vitest)**, rapport de tests, corrections bloquantes | 13 |
 | 15 | Docker & MLOps | Rendre déployable | Dockerfiles, compose complet, CI GitHub Actions, Prometheus/Grafana, MLflow | 14 |
 | 16 | Déploiement | Mettre en ligne | Backend + frontend + base déployés, URLs vérifiées, logs, tests prod | 15 |
-| 17 | Livraison | Soutenir le projet | README final, doc technique/API, UML, rapport, support de présentation, Q&A | 16 |
+| 17 | Livraison | Soutenir le projet | README final, doc technique/API, **guide d'utilisation**, UML, rapport, support de présentation, Q&A, **export du board Jira/Trello** | 16 |
 
 ---
 

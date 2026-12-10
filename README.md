@@ -186,9 +186,39 @@ Détail et justification : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §4.
 
 | Document | Contenu |
 |---|---|
+| [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) | **Conformité aux 11 étapes du brief YouCode**, écarts corrigés, ce qu'on ne fait pas |
 | [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) | Reformulation, acteurs, besoins OBL/REC/OPT, critères d'acceptation |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Architecture, justification de chaque technologie, flux d'une requête |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Les 17 phases, jalons, risques, conventions de commit |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Les 17 phases techniques, jalons, risques, conventions de commit |
+| [`docs/PLANNING.md`](docs/PLANNING.md) | Planning daté 10/12/2026 → 26/03/2027, semaine par semaine |
+| [`docs/gestion-projet/backlog.csv`](docs/gestion-projet/backlog.csv) | Backlog importable dans Jira ou Trello (epics + stories) |
+
+---
+
+## Cadre officiel (brief YouCode)
+
+| Élément | Valeur |
+|---|---|
+| Projet fil rouge, individuel | 04/12/2026 → **26/03/2027** |
+| Soutenance | à partir du 29/03/2027 · 1 h (10 min présentation, 10 min démo, 20 min code review, 20 min mise en situation) |
+
+Correspondance avec les 11 étapes du brief :
+
+| # | Étape du brief | Où c'est traité |
+|---|---|---|
+| 1 | Analyse des exigences | `docs/PROJECT_SPEC.md` + `CAHIER_DES_CHARGES.md` |
+| 2 | Organisation & modélisation | `docs/uml/` + `docs/gestion-projet/backlog.csv` |
+| 3 | Sources de données & Data Engineering | `pipelines/etl/` |
+| 4 | Développement IA (ML) | `backend/ai/ml/` |
+| 5 | LLM, RAG, multi-agents | `backend/ai/{agents,rag}/` |
+| 6 | Développement de l'API | `backend/app/api/` |
+| 7 | Interface & visualisation | `frontend/` |
+| 8 | Déploiement & MLOps | `mlops/`, `.github/workflows/` |
+| 9 | Tests & qualité | `backend/tests/`, `frontend/src/**/*.test.jsx` |
+| 10 | Sécurité & conformité | `docs/securite/` (Phase 13) |
+| 11 | Rapport & présentation | `docs/report/` |
+
+Détail complet, avec écarts identifiés et corrections : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md).
 
 ---
 
