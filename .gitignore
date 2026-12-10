@@ -115,3 +115,6 @@ desktop.ini
 logs/
 tmp/
 .cache/
+
+# ---------- Données internes de l'outil (mémoire de session) ----------
+.workbuddy-ai/
