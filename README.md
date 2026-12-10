@@ -52,13 +52,13 @@ Chaque réponse affiche ses **sources**.
 |---|---|---|
 | 🧍 Avatar 3D | Modèle VRM anime, animations idle, clignement, expressions, tenues | ⏳ Phase 06 |
 | 🗣️ Voix | Micro, STT Whisper, TTS, 3 langues, lip sync | ⏳ Phase 07 |
-| 💬 Chat | Chat texte, historique, contexte conversationnel | ⏳ Phase 05 |
-| 🧠 IA | LLM + prompt système métier + réponses de secours | ⏳ Phase 10 |
-| 📚 RAG | Upload PDF/TXT/DOCX, chunking, embeddings, ChromaDB, sources | ⏳ Phase 09 |
+| 💬 Chat | Chat texte, historique, contexte conversationnel | ✅ |
+| 🧠 IA | LLM (API OpenAI-compatible) + prompt métier + repli sans clé API | ✅ |
+| 📚 RAG | Upload PDF/DOCX/TXT/MD, chunking, embeddings multilingues, ChromaDB, sources | ✅ |
 | 🤖 Multi-agents | Orchestrator, Knowledge, Language & Speech, Safety (LangGraph) | ⏳ Phase 10 |
 | 📊 Machine Learning | Classifieur d'intentions (5 classes) + MLflow | ⏳ Phase 08 |
-| 📈 Dashboard | Documents, historique, statistiques, performances | ⏳ Phase 05 |
-| 🔐 Sécurité | JWT, rôles, hashage, isolation par entreprise | ⏳ Phase 04 |
+| 📈 Dashboard | Documents, statistiques, performances | 🚧 historique des conversations à relier à l'UI |
+| 🔐 Sécurité | JWT, rôles, Argon2, isolation par entreprise | ✅ |
 | 🐳 DevOps | Docker, Compose, CI GitHub Actions, Prometheus/Grafana | ⏳ Phase 15 |
 
 Légende : ✅ terminé et testé · 🚧 en cours · ⏳ planifié
@@ -118,12 +118,19 @@ Ouvrir `.env` et remplir au minimum `POSTGRES_PASSWORD` et `SECRET_KEY`.
 > (`uvicorn app.main:app --reload --port 8010`) et mettre
 > `VITE_PROXY_TARGET=http://localhost:8010` dans `frontend/.env`.
 
-### 3. Base de données (Docker)
+### 3. Base de données (optionnel)
+
+Par défaut le projet utilise **SQLite** : la base se crée toute seule au premier
+démarrage, aucune installation n'est nécessaire.
+
+Pour utiliser **PostgreSQL** à la place :
 
 ```bash
 docker compose up -d
 docker compose ps        # le service "db" doit être "healthy"
 ```
+
+puis décommenter `DATABASE_URL` dans `.env`.
 
 ### 4. Backend
 
@@ -157,6 +164,24 @@ cd backend && pytest -v
 # Frontend
 cd frontend && npm run test -- --run
 ```
+
+### 7. Essayer en 2 minutes
+
+1. Ouvrir <http://localhost:5173> → **Créer un compte** (le premier compte d'une
+   entreprise devient administrateur).
+2. Onglet **Documents** → **Importer un document** → choisir
+   `data/samples/guide-atlas-store.txt`.
+3. Onglet **Chat** → demander par exemple « Combien de temps prend la livraison
+   à Casablanca ? ».
+
+La réponse affiche ses **sources** avec un pourcentage de pertinence. Une
+question hors documents (« prix d'un aspirateur industriel ») doit répondre
+qu'il ne trouve pas l'information.
+
+> Sans clé `LLM_API_KEY`, l'assistant fonctionne en **mode extractif** : il cite
+> les passages pertinents au lieu de les reformuler. C'est volontaire — le
+> pipeline complet reste démontrable hors-ligne. Ajouter une clé dans `.env`
+> active la génération par LLM sans changer une ligne de code.
 
 ---
 
@@ -228,13 +253,13 @@ Détail complet, avec écarts identifiés et corrections : [`docs/CAHIER_DES_CHA
 |---|---|---|
 | 01 | GitHub & initialisation | ✅ |
 | 02 | Analyse & conception (UML) | ⏳ |
-| 03 | Base de données | ⏳ |
-| 04 | Backend FastAPI & auth | ⏳ |
-| 05 | Frontend React | ⏳ |
+| 03 | Base de données | ✅ |
+| 04 | Backend FastAPI & auth | ✅ |
+| 05 | Frontend React | ✅ |
 | 06 | Avatar 3D | ⏳ |
 | 07 | Speech & Lip Sync | ⏳ |
 | 08 | Machine Learning | ⏳ |
-| 09 | RAG | ⏳ |
+| 09 | RAG | ✅ |
 | 10 | Multi-Agent | ⏳ |
 | 11 | Intégration globale | ⏳ |
 | 12 | Data Engineering | ⏳ |
