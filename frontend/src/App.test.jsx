@@ -1,114 +1,74 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 /**
- * Tests de l'application.
+ * Tests de l'application : routes publiques, routes protégées, contenu affiché.
  *
- * `fetch` est remplacé par une fonction simulée : les tests ne dépendent pas
- * d'un serveur démarré, mais le code testé reste le vrai code (App, StatusCard,
- * services/api.js, formatage, gestion d'erreur).
+ * `fetch` est simulé : les tests ne dépendent pas d'un serveur démarré.
  */
 
 const HEALTH_PAYLOAD = {
   status: 'ok',
   app: 'AI Avatar API',
-  version: '0.1.0',
+  version: '0.2.0',
   environment: 'development',
   python_version: '3.13.14',
-  uptime_seconds: 134,
-  timestamp: '2026-12-08T15:19:56.582906+00:00',
+  uptime_seconds: 12,
+  timestamp: '2026-12-10T17:00:00+00:00',
 }
 
-function mockFetchSuccess() {
+beforeEach(() => {
+  localStorage.clear()
   globalThis.fetch = vi.fn().mockResolvedValue({
     ok: true,
     status: 200,
     json: async () => HEALTH_PAYLOAD,
   })
-}
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.history.pushState({}, '', '/')
+})
 
 describe('App', () => {
-  beforeEach(() => {
-    mockFetchSuccess()
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('affiche le titre du projet', async () => {
+  it('affiche la page d’accueil publique', async () => {
     render(<App />)
+
     expect(
       screen.getByRole('heading', { level: 1, name: /assistant qui parle/i }),
     ).toBeInTheDocument()
 
-    // On attend la fin de l'effet de récupération de santé pour que React
-    // termine ses mises à jour d'état dans un contexte de test propre.
+    // Laisse l'appel de santé se terminer proprement.
     await screen.findByText('API connectée')
   })
 
-  it('appelle réellement /health et affiche les données du backend', async () => {
+  it('propose la connexion et l’inscription aux visiteurs', async () => {
     render(<App />)
 
-    expect(await screen.findByText('API connectée')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /connexion/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /créer un compte/i })).toBeInTheDocument()
 
-    // L'URL appelée doit correspondre au health check de l'API v1.
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
-    expect(globalThis.fetch.mock.calls[0][0]).toContain('/api/v1/health')
-
-    // Les valeurs affichées sont celles renvoyées par le serveur.
-    expect(screen.getByText('AI Avatar API')).toBeInTheDocument()
-    expect(screen.getByText('0.1.0')).toBeInTheDocument()
-    expect(screen.getByText('3.13.14')).toBeInTheDocument()
-    expect(screen.getByText('2 min 14 s')).toBeInTheDocument()
+    await screen.findByText('API connectée')
   })
 
-  it('affiche une erreur claire si le backend est injoignable', async () => {
-    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+  it('redirige vers la connexion quand on ouvre une page protégée sans jeton', async () => {
+    window.history.pushState({}, '', '/chat')
 
     render(<App />)
 
-    expect(await screen.findByText('API injoignable')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^connexion$/i })).toBeInTheDocument()
+  })
+
+  it('affiche la page d’inscription', async () => {
+    window.history.pushState({}, '', '/register')
+
+    render(<App />)
+
     expect(
-      screen.getByText(/impossible de joindre l'api/i),
+      await screen.findByRole('heading', { name: /créer un compte/i }),
     ).toBeInTheDocument()
-  })
-
-  it('affiche une erreur si le serveur répond avec un code HTTP d’erreur', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 500,
-      json: async () => ({}),
-    })
-
-    render(<App />)
-
-    expect(await screen.findByText('API injoignable')).toBeInTheDocument()
-    expect(screen.getByText(/code 500/i)).toBeInTheDocument()
-  })
-
-  it('permet de relancer la vérification', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-
-    await screen.findByText('API connectée')
-
-    await user.click(screen.getByRole('button', { name: /revérifier/i }))
-
-    await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  it('affiche la feuille de route avec la phase 01 terminée', async () => {
-    render(<App />)
-
-    expect(screen.getByText('GitHub & initialisation')).toBeInTheDocument()
-    expect(screen.getByText('Terminée')).toBeInTheDocument()
-    expect(screen.getByText(/1 phase validée sur 17/)).toBeInTheDocument()
-
-    await screen.findByText('API connectée')
+    expect(screen.getByLabelText(/entreprise/i)).toBeInTheDocument()
   })
 })

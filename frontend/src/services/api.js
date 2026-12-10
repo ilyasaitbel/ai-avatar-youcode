@@ -1,21 +1,37 @@
 /**
  * Client HTTP de l'API AI Avatar.
  *
- * Toutes les requêtes vers le backend passent par ce fichier : un seul endroit
- * à modifier si l'URL de l'API ou l'authentification change (ajout du token JWT
- * en Phase 04).
+ * Toutes les requêtes passent par ce fichier : un seul endroit à modifier si
+ * l'URL de l'API ou la façon de transmettre le jeton change.
  *
- * `import.meta.env.VITE_API_BASE_URL` est fourni par Vite depuis frontend/.env.
- * Par défaut on utilise une URL relative (`/api/v1`) : le navigateur appelle la
- * même origine, et le proxy de développement relaie vers FastAPI.
+ * Le jeton JWT est gardé en mémoire (`authToken`) et rechargé depuis
+ * `localStorage` au démarrage : il est ainsi envoyé automatiquement dans
+ * l'en-tête `Authorization: Bearer ...` de chaque requête protégée.
  */
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+const TOKEN_KEY = 'ai-avatar-token'
 
-/** Erreur applicative, porteuse du code HTTP pour un affichage précis. */
+let authToken = null
+
+export function setAuthToken(token) {
+  authToken = token || null
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token)
+  } else {
+    localStorage.removeItem(TOKEN_KEY)
+  }
+}
+
+export function loadStoredToken() {
+  const token = localStorage.getItem(TOKEN_KEY)
+  authToken = token
+  return token
+}
+
+/** Erreur applicative : porte le code HTTP et le message renvoyé par l'API. */
 export class ApiError extends Error {
   constructor(message, status, options) {
-    // `options.cause` (ES2022) conserve l'erreur d'origine pour le débogage.
     super(message, options)
     this.name = 'ApiError'
     this.status = status
@@ -23,38 +39,70 @@ export class ApiError extends Error {
 }
 
 /**
- * Effectue une requête JSON et renvoie la réponse désérialisée.
- * @param {string} path - chemin relatif, ex. "/health"
- * @param {object} [options] - options fetch (method, body, headers, signal)
+ * Requête générique.
+ * @param {string} path chemin relatif ("/chat")
+ * @param {object} options { method, body, isForm, signal }
  */
 async function request(path, options = {}) {
-  const { headers, ...rest } = options
+  const { method = 'GET', body, isForm = false, signal } = options
+
+  const headers = { Accept: 'application/json' }
+  if (authToken) headers.Authorization = `Bearer ${authToken}`
+
+  let payload = body
+  if (body && !isForm) {
+    headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
+  }
 
   let response
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { Accept: 'application/json', ...headers },
-      ...rest,
-    })
+    response = await fetch(`${API_BASE_URL}${path}`, { method, headers, body: payload, signal })
   } catch (cause) {
-    // Échec réseau : serveur éteint, mauvaise URL, pas de connexion.
-    // On ne masque pas l'erreur d'origine (utile pour le débogage).
     throw new ApiError("Impossible de joindre l'API. Le backend est-il démarré ?", 0, { cause })
   }
 
+  if (response.status === 204) return null
+
+  // FastAPI renvoie ses erreurs dans le champ `detail` : on l'affiche tel quel.
   if (!response.ok) {
-    throw new ApiError(`L'API a répondu avec le code ${response.status}.`, response.status)
+    let detail = `Erreur ${response.status}.`
+    try {
+      const data = await response.json()
+      if (typeof data.detail === 'string') detail = data.detail
+      else if (Array.isArray(data.detail) && data.detail[0]?.msg) detail = data.detail[0].msg
+    } catch {
+      /* réponse non JSON : on garde le message par défaut */
+    }
+    throw new ApiError(detail, response.status)
   }
 
   return response.json()
 }
 
-/**
- * Récupère l'état de santé réel du backend.
- * @param {AbortSignal} [signal] - permet d'annuler la requête (démontage du composant)
- */
-export function fetchHealth(signal) {
-  return request('/health', { signal })
+// --- Système ---
+export const fetchHealth = (signal) => request('/health', { signal })
+
+// --- Authentification ---
+export const register = (payload) => request('/auth/register', { method: 'POST', body: payload })
+export const login = (payload) => request('/auth/login', { method: 'POST', body: payload })
+export const fetchMe = () => request('/auth/me')
+
+// --- Documents ---
+export const listDocuments = () => request('/documents')
+export const deleteDocument = (id) => request(`/documents/${id}`, { method: 'DELETE' })
+export const uploadDocument = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request('/documents', { method: 'POST', body: form, isForm: true })
 }
+
+// --- Chat ---
+export const sendMessage = (payload) => request('/chat', { method: 'POST', body: payload })
+export const listConversations = () => request('/conversations')
+export const getConversation = (id) => request(`/conversations/${id}`)
+
+// --- Administration ---
+export const fetchStats = () => request('/admin/stats')
 
 export { API_BASE_URL }

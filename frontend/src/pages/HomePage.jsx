@@ -1,14 +1,17 @@
+import { Link } from 'react-router-dom'
 import StatusCard from '../components/StatusCard'
 import PhaseList from '../components/PhaseList'
+import { useAuth } from '../context/AuthContext'
 
 /**
- * Page d'accueil.
+ * Page d'accueil publique.
  *
- * En Phase 01, elle sert de tableau de bord technique : elle prouve que le
- * frontend démarre, que le backend répond, et elle rappelle l'avancement.
- * Les pages Chat / Dashboard / Avatar viendront en Phases 05 à 07.
+ * Elle présente le produit, prouve que le backend répond, et donne accès aux
+ * deux parcours principaux : discuter ou gérer les documents.
  */
 export default function HomePage() {
+  const { user } = useAuth()
+
   return (
     <>
       <section className="hero">
@@ -17,11 +20,19 @@ export default function HomePage() {
           Un assistant qui <em>parle</em>, écoute et connaît vos documents.
         </h1>
         <p className="hero__subtitle">
-          AI Avatar est un assistant virtuel d'entreprise incarné par un avatar 3D de style
-          anime. Il comprend le français, l'anglais et l'arabe, répond à la voix, synchronise
-          ses lèvres, et s'appuie uniquement sur les documents officiels de l'entreprise pour
-          éviter les réponses inventées.
+          AI Avatar est un assistant virtuel d'entreprise : il répond à partir des
+          documents officiels de votre société, affiche ses sources, et annonce clairement
+          quand il ne trouve pas l'information. Français, anglais, arabe.
         </p>
+
+        <div className="hero__actions">
+          <Link className="button button--primary" to={user ? '/chat' : '/register'}>
+            {user ? 'Ouvrir le chat' : 'Essayer maintenant'}
+          </Link>
+          <Link className="button" to={user ? '/documents' : '/login'}>
+            {user ? 'Gérer les documents' : "J'ai déjà un compte"}
+          </Link>
+        </div>
       </section>
 
       <div className="grid grid--2">
