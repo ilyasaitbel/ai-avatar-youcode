@@ -2,76 +2,90 @@
 
 Rôle
 ----
-Lire toutes les variables d'environnement (fichier `.env`) et les exposer
-sous forme d'objet typé et validé.
+Lire les variables d'environnement (fichier `.env`) et les exposer sous forme
+d'objet typé et validé. Une seule source de vérité pour tout le backend.
 
-Pourquoi ne pas lire `os.environ` partout dans le code ?
-- Une seule source de vérité.
-- Les valeurs sont typées : une erreur de configuration est détectée
-  au démarrage, pas trois semaines plus tard en production.
-- Facile à tester : on peut instancier `Settings(...)` avec des valeurs
-  explicites sans toucher au système.
-
-Attention : aucune valeur secrète n'est écrite en dur ici. Les valeurs par
-défaut ne concernent que le développement local non sensible.
+Aucune valeur secrète n'est écrite en dur ici : les valeurs par défaut ne
+concernent que le développement local.
 """
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Racine du dossier backend/ (utile pour les chemins par défaut)
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
-    """Paramètres de l'application, lus depuis `.env` ou l'environnement."""
+    """Paramètres de l'application."""
 
-    # `env_file` accepte plusieurs chemins : le dernier trouvé l'emporte.
-    # On regarde `.env` dans backend/ puis à la racine du repository.
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
-        extra="ignore",  # ignore les variables inconnues (ex. PATH, HOME…)
+        extra="ignore",
     )
 
-    # --- Identité de l'application ---
+    # --- Identité ---
     app_name: str = "AI Avatar API"
-    app_version: str = "0.1.0"
-
-    # --- Environnement d'exécution ---
-    # "development" active les logs détaillés et la doc interactive.
-    # "production" les restreint (voir Phase 13).
+    app_version: str = "0.2.0"
     environment: str = "development"
     debug: bool = True
     log_level: str = "INFO"
-
-    # --- API ---
-    # Toutes les routes sont préfixées : /api/v1/...
-    # Cela permet de faire évoluer l'API sans casser les clients existants.
     api_v1_prefix: str = "/api/v1"
-
-    # Origines autorisées par le CORS, séparées par des virgules.
-    # Exemple : "http://localhost:5173,https://mon-domaine.com"
-    # On stocke une chaîne (et non une liste) car une variable
-    # d'environnement est toujours du texte : c'est plus simple et plus
-    # prévisible que de demander du JSON dans le fichier .env.
     cors_origins: str = "http://localhost:5173"
+
+    # --- Base de données ---
+    # Par défaut SQLite : le projet démarre sans Docker.
+    # Pour PostgreSQL : postgresql+psycopg://user:pass@localhost:5432/ai_avatar
+    database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'app.db').as_posix()}"
+
+    # --- Sécurité / JWT ---
+    # En production, SECRET_KEY doit venir du .env (voir .env.example).
+    secret_key: str = "dev-secret-change-me-in-production"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60 * 8
+
+    # --- Upload de documents ---
+    max_upload_mb: int = 20
+    upload_dir: str = str(BACKEND_DIR / "data" / "uploads")
+
+    # --- RAG ---
+    # 500 caractères : un morceau ≈ une section. C'est ce qui donne les
+    # embeddings les plus précis sur des documents type « guide client ».
+    chunk_size: int = 500
+    chunk_overlap: int = 80
+    retrieval_top_k: int = 4
+    retrieval_min_score: float = 0.25
+    chroma_dir: str = str(BACKEND_DIR / "data" / "chroma")
+    # "auto" : sentence-transformers si installé, sinon hachage lexical.
+    embedding_backend: str = "auto"
+
+    # --- LLM ---
+    # Sans clé API, un fournisseur "extractif" répond à partir des documents.
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = "llama-3.3-70b-versatile"
+    llm_api_key: str = ""
+    llm_temperature: float = 0.3
+    llm_max_tokens: int = 700
+    llm_timeout_seconds: float = 30.0
 
     @property
     def cors_origins_list(self) -> list[str]:
-        """Transforme la chaîne CORS en liste propre, sans espaces vides."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
     def is_production(self) -> bool:
-        """Vrai si l'application tourne en production."""
         return self.environment.strip().lower() == "production"
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Retourne l'instance unique des paramètres.
-
-    `lru_cache` évite de relire le fichier `.env` à chaque requête HTTP.
-    Dans les tests, on peut vider le cache avec `get_settings.cache_clear()`.
-    """
+    """Instance unique des paramètres (le `.env` n'est lu qu'une fois)."""
     return Settings()

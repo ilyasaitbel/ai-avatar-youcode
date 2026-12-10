@@ -11,3 +11,4 @@ pytest==9.2.0
 # httpx2 est le client HTTP requis par starlette.testclient (FastAPI >= 0.165).
 # L'ancien paquet `httpx` déclenche un StarletteDeprecationWarning.
 httpx2==2.18.1
+pytest-cov==7.1.0

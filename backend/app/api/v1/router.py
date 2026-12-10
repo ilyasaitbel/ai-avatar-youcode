@@ -1,25 +1,24 @@
 """Routeur principal de l'API v1.
 
-Rôle
-----
-Regrouper tous les routeurs métier sous un seul objet, monté une seule fois
-dans `app/main.py` avec le préfixe `/api/v1`.
+Rôle : regrouper tous les routeurs métier sous un seul objet, monté une seule
+fois dans `app/main.py` avec le préfixe `/api/v1`.
 
-Chaque nouvelle fonctionnalité (auth, chat, documents, ml, speech…) ajoutera
-une ligne ici. C'est le point d'entrée unique de l'API : facile à lire et à
-faire évoluer.
+Chaque nouvelle fonctionnalité ajoute une ligne ici : c'est le point d'entrée
+unique de l'API, facile à lire et à faire évoluer.
 """
 
 from fastapi import APIRouter
 
-from app.api.v1 import health
+from app.api.v1 import admin, auth, chat, documents, health
 
 api_router = APIRouter()
 
 # --- Système ---
 api_router.include_router(health.router)
 
-# --- À venir ---
-# Phase 04 : api_router.include_router(auth.router, prefix="/auth")
-# Phase 09 : api_router.include_router(documents.router, prefix="/documents")
-# Phase 10 : api_router.include_router(chat.router, prefix="/chat")
+# --- Métier ---
+api_router.include_router(auth.router)
+api_router.include_router(documents.router)
+api_router.include_router(chat.router)
+api_router.include_router(chat.conversations_router)
+api_router.include_router(admin.router)

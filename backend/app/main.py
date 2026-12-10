@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.database.session import init_db
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +28,13 @@ async def lifespan(app: FastAPI):
     """Gère le cycle de vie de l'application.
 
     Le code avant `yield` s'exécute au démarrage, celui après à l'arrêt.
-    C'est ici que viendront plus tard : la connexion à PostgreSQL (Phase 03),
-    le chargement du modèle ML (Phase 08) et l'ouverture de ChromaDB (Phase 09).
     """
     settings = get_settings()
     configure_logging()
     logger.info("Démarrage de %s v%s (env=%s)", settings.app_name, settings.app_version, settings.environment)
+
+    # Création des tables manquantes (SQLite par défaut, PostgreSQL si configuré).
+    init_db()
 
     yield  # l'application tourne pendant ce temps
 

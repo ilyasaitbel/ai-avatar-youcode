@@ -1,0 +1,59 @@
+GUIDE CLIENT ATLAS STORE
+Document interne de démonstration — version 3, janvier 2027.
+
+1. PRÉSENTATION DE L'ENTREPRISE
+Atlas Store est un magasin d'électronique grand public implanté à Casablanca.
+L'entreprise emploie 42 personnes et dispose d'un service client de 8 conseillers.
+Le siège se trouve au 14, boulevard Zerktouni, Casablanca.
+
+2. HORAIRES D'OUVERTURE
+Le magasin est ouvert du lundi au samedi, de 9h00 à 19h00.
+Le dimanche, le magasin est fermé, sauf pendant les deux semaines précédant l'Aïd.
+Le service client téléphonique est joignable au 0522 00 11 22 de 9h00 à 17h00.
+
+3. CATALOGUE ET PRIX
+Casque audio Atlas Pro : 899 dirhams. Réduction de 15 pour cent pour les étudiants.
+Casque audio Atlas Lite : 449 dirhams.
+Enceinte Bluetooth Atlas Sound : 1 290 dirhams.
+Montre connectée Atlas Fit 2 : 1 650 dirhams.
+Chargeur rapide 65W : 249 dirhams.
+Câble USB-C tressé 2 mètres : 89 dirhams.
+Tous les prix sont affichés en dirhams marocains, toutes taxes comprises.
+
+4. LIVRAISON
+La livraison est gratuite à partir de 500 dirhams d'achat.
+En dessous de 500 dirhams, les frais de livraison sont de 40 dirhams.
+À Casablanca, la livraison est effectuée en 24 heures ouvrées.
+Dans les autres villes du Maroc, le délai est de 48 à 72 heures ouvrées.
+Le retrait en magasin est disponible sous 2 heures après confirmation de la commande.
+
+5. RETOURS ET REMBOURSEMENTS
+Le client dispose de 30 jours calendaires après la réception pour retourner un produit.
+Le produit doit être dans son emballage d'origine, avec tous ses accessoires.
+Le remboursement est effectué sous 5 jours ouvrés après réception du colis retourné.
+Les frais de retour sont à la charge du client, sauf si le produit est défectueux.
+Les produits d'hygiène ouverts (écouteurs intra-auriculaires) ne sont pas repris.
+
+6. GARANTIE
+Tous les produits bénéficient d'une garantie de 24 mois pièces et main-d'œuvre.
+La batterie des montres connectées est garantie 12 mois.
+La garantie ne couvre pas les dommages liés à une chute, à un contact avec l'eau
+ou à une réparation effectuée par un tiers non agréé.
+Pour activer la garantie, le client doit présenter sa facture d'achat.
+
+7. SUPPORT TECHNIQUE
+Le support technique est joignable par email à support@atlas-store.ma.
+Le délai de première réponse est de 24 heures ouvrées.
+Les diagnostics à distance sont gratuits pendant toute la durée de la garantie.
+Une réparation hors garantie coûte 150 dirhams de diagnostic, déduits du devis
+si la réparation est acceptée.
+
+8. PAIEMENT
+Modes de paiement acceptés : carte bancaire, virement, paiement à la livraison.
+Le paiement en trois fois sans frais est disponible à partir de 1 000 dirhams.
+Les factures sont envoyées par email dans les 24 heures suivant l'achat.
+
+9. DONNÉES PERSONNELLES
+Les données des clients sont conservées 3 ans après le dernier achat.
+Le client peut demander la suppression de ses données à l'adresse
+donnees@atlas-store.ma. La demande est traitée sous 30 jours.
