@@ -90,6 +90,7 @@ def ask(
     conversation_id: int | None,
     language: str | None,
     mode: str = "general",
+    llm_api_key: str | None = None,
 ) -> dict:
     """Traite une question et renvoie la réponse complète.
 
@@ -105,7 +106,7 @@ def ask(
         language = "fr"
 
     conversation = _get_or_create_conversation(db, user, conversation_id, question, language)
-    provider = get_provider()
+    provider = get_provider(api_key=llm_api_key)
 
     # --- Sélection du mode ---
     if mode == "company":
@@ -117,9 +118,9 @@ def ask(
             answer = LLMAnswer(
                 text=(
                     "Le mode général a besoin d'un modèle de langage. "
-                    "Ajoutez une clé LLM_API_KEY dans le fichier .env pour répondre "
-                    "à n'importe quelle question. En attendant, le mode Entreprise "
-                    "utilise vos documents."
+                    "Cliquez sur « Clé API » dans le chat et collez votre clé "
+                    "Groq (ou OpenAI-compatible) pour répondre à n'importe quelle "
+                    "question. En attendant, le mode Entreprise utilise vos documents."
                 ),
                 provider="needs-llm",
             )

@@ -1,42 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as api from '../services/api'
 
 /**
  * Moteur vocal de l'avatar.
  *
- * Deux sources audio alimentent le même `speechRef` :
- * 1. La synthèse vocale du navigateur (Web Speech API) pour la voix de
- *    l'assistant. Les événements `boundary` (début de mot) déclenchent une
- *    ouverture de bouche ; un oscillateur de secours assure un mouvement
- *    même si le navigateur ne fournit pas ces événements.
- * 2. Le microphone (Web Audio AnalyserNode) quand l'utilisateur parle.
- *    Le niveau RMS réel du signal pilote alors directement les blendshapes.
+ * Trois sources audio alimentent le même `speechRef` :
+ * 1. Les voix neuronales edge-tts (serveur) : le MP3 est lu via Web Audio et
+ *    un `AnalyserNode` mesure le vrai signal → lip sync audio-réel.
+ * 2. La synthèse vocale du navigateur, en repli si le service vocal est
+ *    indisponible. Les événements `boundary` déclenchent alors la bouche.
+ * 3. Le microphone de l'utilisateur : niveau RMS analysé en Web Audio.
  *
  * Pourquoi un ref et pas un state ? La bouche doit être mise à jour à 60 fps.
  * Passer par React provoquerait un rendu complet à chaque image.
- *
- * Aucune clé API ni service externe n'est nécessaire : tout passe par le
- * navigateur. La reconnaissance vocale est disponible sur Chrome/Edge.
  */
 
 export const FALLBACK_VOWELS = ['aa', 'ee', 'ih', 'oh', 'ou']
 
 const VOWEL_MAP = {
-  a: 'aa',
-  à: 'aa',
-  â: 'aa',
-  ä: 'aa',
-  e: 'ee',
-  é: 'ee',
-  è: 'ee',
-  ê: 'ee',
-  i: 'ih',
-  î: 'ih',
-  ï: 'ih',
-  o: 'oh',
-  ô: 'oh',
-  u: 'ou',
-  ù: 'ou',
-  û: 'ou',
+  a: 'aa', à: 'aa', â: 'aa', ä: 'aa',
+  e: 'ee', é: 'ee', è: 'ee', ê: 'ee',
+  i: 'ih', î: 'ih', ï: 'ih',
+  o: 'oh', ô: 'oh',
+  u: 'ou', ù: 'ou', û: 'ou',
 }
 
 /** Code BCP 47 attendu par speechSynthesis / SpeechRecognition. */
@@ -54,10 +40,7 @@ export function vowelForChar(char) {
   return VOWEL_MAP[String(char || '').toLowerCase()] || null
 }
 
-/**
- * Choisit la voyelle à afficher au début d'un mot.
- * On regarde les caractères suivants pour que la bouche « forme » le son.
- */
+/** Choisit la voyelle à afficher au début d'un mot. */
 export function pickVowel(text, index = 0) {
   const characters = String(text || '')
   for (let offset = 0; offset < Math.min(32, characters.length); offset += 1) {
@@ -67,10 +50,7 @@ export function pickVowel(text, index = 0) {
   return FALLBACK_VOWELS[Math.abs(index) % FALLBACK_VOWELS.length]
 }
 
-/**
- * Découpe un long texte en segments que speechSynthesis accepte partout.
- * Chrome coupe en effet les énoncés de plus de ~15 secondes.
- */
+/** Découpe un long texte en segments que speechSynthesis accepte partout. */
 export function chunkTextForSpeech(text, maxLength = 180) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim()
   if (!clean) return []
@@ -93,7 +73,20 @@ export function chunkTextForSpeech(text, maxLength = 180) {
   return chunks
 }
 
-export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {}) {
+/** Voyelle approchée à partir de l'énergie par bandes du signal. */
+export function vowelFromSpectrum(low, mid, high) {
+  if (low > mid * 1.15 && low > high * 1.15) return 'oh'
+  if (high > mid * 1.1) return 'ee'
+  if (mid > high * 1.25) return 'aa'
+  return 'ih'
+}
+
+export function useSpeechAvatar({
+  speechRef,
+  onTranscript,
+  language = 'fr',
+  voiceId = '',
+} = {}) {
   const fallbackRef = useRef({ level: 0, vowel: 'aa', source: null })
   const levelRef = speechRef || fallbackRef
 
@@ -114,35 +107,38 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
   const voiceEnabledRef = useRef(voiceEnabled)
   const queueRef = useRef([])
   const rafRef = useRef(0)
+  const activeRef = useRef(0)
   const boundaryRef = useRef({ at: 0, duration: 220, vowel: 'aa' })
+  const audioRef = useRef(null)
   const micRef = useRef(null)
   const recognitionRef = useRef(null)
   const onTranscriptRef = useRef(onTranscript)
 
-  useEffect(() => {
-    languageRef.current = language
-  }, [language])
-  useEffect(() => {
-    voiceEnabledRef.current = voiceEnabled
-  }, [voiceEnabled])
-  useEffect(() => {
-    onTranscriptRef.current = onTranscript
-  }, [onTranscript])
+  useEffect(() => { languageRef.current = language }, [language])
+  useEffect(() => { voiceEnabledRef.current = voiceEnabled }, [voiceEnabled])
+  useEffect(() => { onTranscriptRef.current = onTranscript }, [onTranscript])
 
-  /** Remet la bouche au repos après une synthèse. */
+  /** Remet la bouche au repos et libère l'audio en cours. */
   const finish = useCallback(() => {
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
     }
-    if (levelRef.current.source === 'tts') {
+    const audio = audioRef.current
+    if (audio) {
+      cancelAnimationFrame(audio.raf)
+      try { audio.source.stop() } catch (error) { /* déjà terminé */ }
+      audio.context.close?.()
+      audioRef.current = null
+    }
+    if (levelRef.current.source === 'tts' || levelRef.current.source === 'edge') {
       levelRef.current.level = 0
       levelRef.current.source = null
     }
     setSpeaking(false)
   }, [levelRef])
 
-  /** Enveloppe de bouche : pic sur chaque mot, puis micro-mouvement. */
+  // --- Repli : synthèse intégrée au navigateur --------------------------
   const animateMouth = useCallback(function animateMouth() {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
     const elapsed = now - boundaryRef.current.at
@@ -156,7 +152,6 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
     rafRef.current = requestAnimationFrame(animateMouth)
   }, [levelRef])
 
-  /** Énonce le segment suivant, puis enchaîne. */
   const speakNext = useCallback(function speakNext() {
     if (!queueRef.current.length) {
       finish()
@@ -190,34 +185,124 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
     window.speechSynthesis.speak(utterance)
   }, [animateMouth, finish])
 
-  const speak = useCallback(
-    (text, spokenLanguage) => {
-      if (!ttsAvailable || !voiceEnabledRef.current) return false
-      const chunks = chunkTextForSpeech(text)
-      if (!chunks.length) return false
+  // --- Voix neuronale : MP3 analysé par Web Audio -----------------------
+  const speakWithEdge = useCallback(async (text, spokenLanguage, id) => {
+    const token = ++activeRef.current
+    try {
+      const buffer = await api.synthesizeSpeech({
+        text,
+        voice: id,
+        language: spokenLanguage || languageRef.current,
+      })
+      if (token !== activeRef.current) return false
 
-      window.speechSynthesis.cancel()
-      if (spokenLanguage) languageRef.current = spokenLanguage
-      queueRef.current = chunks
-      levelRef.current.source = 'tts'
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext
+      const context = new AudioContextClass()
+      await context.resume()
+      const decoded = await context.decodeAudioData(buffer.slice(0))
+      if (token !== activeRef.current) {
+        context.close?.()
+        return false
+      }
+
+      const analyser = context.createAnalyser()
+      analyser.fftSize = 512
+      analyser.smoothingTimeConstant = 0.72
+      const source = context.createBufferSource()
+      source.buffer = decoded
+      source.connect(analyser)
+      analyser.connect(context.destination)
+
+      const audio = {
+        context,
+        source,
+        analyser,
+        timeData: new Uint8Array(analyser.fftSize),
+        freqData: new Uint8Array(analyser.frequencyBinCount),
+        raf: 0,
+      }
+      audioRef.current = audio
+
+      const hzPerBin = context.sampleRate / analyser.fftSize
+      const bandLevel = (fromHz, toHz) => {
+        const from = Math.max(0, Math.floor(fromHz / hzPerBin))
+        const to = Math.min(audio.freqData.length - 1, Math.ceil(toHz / hzPerBin))
+        let sum = 0
+        for (let index = from; index <= to; index += 1) sum += audio.freqData[index]
+        return sum / Math.max(1, to - from + 1)
+      }
+
+      const tick = () => {
+        if (audioRef.current !== audio) return
+        analyser.getByteTimeDomainData(audio.timeData)
+        let sum = 0
+        for (let index = 0; index < audio.timeData.length; index += 1) {
+          const sample = (audio.timeData[index] - 128) / 128
+          sum += sample * sample
+        }
+        const rms = Math.sqrt(sum / audio.timeData.length)
+
+        analyser.getByteFrequencyData(audio.freqData)
+        const low = bandLevel(0, 600)
+        const mid = bandLevel(600, 1800)
+        const high = bandLevel(1800, 4000)
+
+        levelRef.current.source = 'edge'
+        levelRef.current.level = Math.min(1, rms * 8)
+        levelRef.current.vowel = vowelFromSpectrum(low, mid, high)
+        audio.raf = requestAnimationFrame(tick)
+      }
+
+      source.onended = () => {
+        if (token === activeRef.current) finish()
+      }
+      source.start()
+      levelRef.current.source = 'edge'
       levelRef.current.level = 0
-      boundaryRef.current.at =
-        typeof performance !== 'undefined' ? performance.now() : Date.now()
-      if (!rafRef.current) rafRef.current = requestAnimationFrame(animateMouth)
       setSpeaking(true)
-      speakNext()
+      tick()
       return true
-    },
-    [animateMouth, levelRef, speakNext, ttsAvailable],
-  )
+    } catch (error) {
+      // Le service vocal peut être hors ligne : on n'échoue pas la réponse.
+      return false
+    }
+  }, [finish, levelRef])
+
+  const speak = useCallback(async (text, spokenLanguage) => {
+    if (!voiceEnabledRef.current) return false
+    const clean = String(text || '').replace(/\s+/g, ' ').trim()
+    if (!clean) return false
+
+    // On annule tout audio précédent avant d'en lancer un nouveau.
+    activeRef.current += 1
+    finish()
+
+    if (voiceId) {
+      const done = await speakWithEdge(clean, spokenLanguage || languageRef.current, voiceId)
+      if (done) return true
+      setStatus('Voix neuronale indisponible : voix du navigateur utilisée.')
+    }
+    if (!ttsAvailable) return false
+
+    window.speechSynthesis.cancel()
+    queueRef.current = chunkTextForSpeech(clean)
+    levelRef.current.source = 'tts'
+    levelRef.current.level = 0
+    boundaryRef.current.at = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(animateMouth)
+    setSpeaking(true)
+    speakNext()
+    return true
+  }, [animateMouth, finish, levelRef, speakNext, speakWithEdge, ttsAvailable, voiceId])
 
   const stopSpeaking = useCallback(() => {
+    activeRef.current += 1
     queueRef.current = []
     if (ttsAvailable) window.speechSynthesis.cancel()
     finish()
   }, [finish, ttsAvailable])
 
-  // --- Microphone: real RMS level from the audio signal -----------------
+  // --- Microphone : real RMS level from the audio signal -----------------
   const stopMicAnalysis = useCallback(() => {
     const mic = micRef.current
     if (!mic) return
@@ -244,10 +329,7 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
       source.connect(analyser)
 
       const mic = {
-        stream,
-        context,
-        source,
-        analyser,
+        stream, context, source, analyser,
         data: new Uint8Array(analyser.fftSize),
         raf: 0,
       }
@@ -278,11 +360,7 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
     const recognition = recognitionRef.current
     recognitionRef.current = null
     if (recognition) {
-      try {
-        recognition.stop()
-      } catch (error) {
-        // Déjà arrêté : on ignore.
-      }
+      try { recognition.stop() } catch (error) { /* déjà arrêté */ }
     }
     stopMicAnalysis()
     setListening(false)
@@ -336,10 +414,14 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
     }
   }, [recognitionAvailable, SpeechRecognitionClass, startMicAnalysis, stopMicAnalysis, stopSpeaking])
 
-  // On ne laisse jamais le micro ouvert en quittant la page.
   useEffect(() => () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel()
+    }
+    const audio = audioRef.current
+    if (audio) {
+      try { audio.source.stop() } catch (error) { /* ignoré */ }
+      audio.context.close?.()
     }
     const mic = micRef.current
     if (mic) {
@@ -353,7 +435,7 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
 
   useEffect(() => {
     if (!status) return undefined
-    const timer = setTimeout(() => setStatus(''), 5000)
+    const timer = setTimeout(() => setStatus(''), 6000)
     return () => clearTimeout(timer)
   }, [status])
 
@@ -363,8 +445,9 @@ export function useSpeechAvatar({ speechRef, onTranscript, language = 'fr' } = {
       recognition: recognitionAvailable,
       microphone:
         typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia),
+      edge: Boolean(voiceId),
     }),
-    [recognitionAvailable, ttsAvailable],
+    [recognitionAvailable, ttsAvailable, voiceId],
   )
 
   return {

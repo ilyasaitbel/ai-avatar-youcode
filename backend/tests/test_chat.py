@@ -161,7 +161,7 @@ def test_general_mode_without_api_key_explains_what_is_missing(
     body = response.json()
     assert body["mode"] == "general"
     assert body["provider"] == "needs-llm"
-    assert "LLM_API_KEY" in body["answer"]
+    assert "Clé API" in body["answer"]
     assert body["sources"] == []
 
 
@@ -173,3 +173,38 @@ def test_invalid_mode_is_rejected(client: TestClient, admin_headers: dict) -> No
     )
 
     assert response.status_code == 422
+
+
+def test_user_api_key_is_forwarded_to_provider(
+    client: TestClient, admin_headers: dict, monkeypatch
+) -> None:
+    from ai.llm.provider import LLMAnswer
+    from app.services import chat_service
+
+    seen = {}
+
+    class FakeProvider:
+        name = "fake-llm"
+
+        def answer(self, question, contexts, language, mode="company"):
+            return LLMAnswer(text="Réponse du LLM", provider="fake-llm")
+
+    def fake_get_provider(api_key=None):
+        seen["key"] = api_key
+        return FakeProvider()
+
+    monkeypatch.setattr(chat_service, "get_provider", fake_get_provider)
+
+    response = client.post(
+        "/api/v1/chat",
+        headers=admin_headers,
+        json={
+            "message": "Bonjour",
+            "mode": "general",
+            "llm_api_key": "sk-test-123",
+        },
+    )
+
+    assert response.status_code == 200
+    assert seen["key"] == "sk-test-123"
+    assert response.json()["answer"] == "Réponse du LLM"

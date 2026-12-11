@@ -32,3 +32,6 @@ sentence-transformers==6.3.0     # embeddings multilingues (télécharge torch)
 scikit-learn==1.10.0             # repli lexical (hachage) et futurs modèles ML
 numpy==2.5.5
 joblib==1.6.0
+
+# --- Voix ---
+edge-tts==7.4.2                 # voix neuronales FR/EN/AR, sans clé API (LGPLv3)

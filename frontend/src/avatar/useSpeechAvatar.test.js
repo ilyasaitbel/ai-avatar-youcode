@@ -4,6 +4,7 @@ import {
   mapLanguageToBCP47,
   pickVowel,
   vowelForChar,
+  vowelFromSpectrum,
 } from './useSpeechAvatar'
 
 describe('mapLanguageToBCP47', () => {
@@ -47,5 +48,14 @@ describe('chunkTextForSpeech', () => {
     expect(chunkTextForSpeech('  Bonjour   tout  le  monde ')).toEqual([
       'Bonjour tout le monde',
     ])
+  })
+})
+
+describe('vowelFromSpectrum', () => {
+  it('choisit une voyelle VRM selon les bandes de fréquence', () => {
+    expect(vowelFromSpectrum(90, 30, 10)).toBe('oh')
+    expect(vowelFromSpectrum(10, 30, 90)).toBe('ee')
+    expect(vowelFromSpectrum(10, 90, 20)).toBe('aa')
+    expect(['aa', 'ee', 'ih', 'oh', 'ou']).toContain(vowelFromSpectrum(20, 20, 20))
   })
 })

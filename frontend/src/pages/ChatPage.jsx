@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../services/api'
+import { clearApiKey, getApiKey, getVoice, hasApiKey, setApiKey, setVoice } from '../services/settings'
 import useSpeechAvatar from '../avatar/useSpeechAvatar'
 
 /**
@@ -38,6 +39,11 @@ export default function ChatPage({ speechRef }) {
   const [conversationId, setConversationId] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [showKey, setShowKey] = useState(false)
+  const [keyInput, setKeyInput] = useState('')
+  const [keySet, setKeySet] = useState(hasApiKey())
+  const [voices, setVoices] = useState([])
+  const [voiceId, setVoiceId] = useState(getVoice())
 
   const endOfMessages = useRef(null)
 
@@ -46,6 +52,19 @@ export default function ChatPage({ speechRef }) {
     if (!text) return
     setInput((previous) => (previous ? `${previous} ${text}` : text))
   }, [])
+
+  function saveKey() {
+    const saved = setApiKey(keyInput)
+    setKeyInput('')
+    setKeySet(Boolean(saved))
+    setShowKey(false)
+  }
+
+  function removeKey() {
+    clearApiKey()
+    setKeyInput('')
+    setKeySet(false)
+  }
 
   const {
     speak,
@@ -58,7 +77,27 @@ export default function ChatPage({ speechRef }) {
     setVoiceEnabled,
     status,
     capabilities,
-  } = useSpeechAvatar({ speechRef, onTranscript: handleTranscript, language })
+  } = useSpeechAvatar({ speechRef, onTranscript: handleTranscript, language, voiceId })
+
+  // Les voix neuronales sont servies par le backend (edge-tts, sans clé).
+  useEffect(() => {
+    let alive = true
+    api.listVoices()
+      .then((items) => {
+        if (!alive || !Array.isArray(items)) return
+        setVoices(items)
+        const stored = getVoice()
+        const chosen = items.some((item) => item.id === stored)
+          ? stored
+          : items[0]?.id || ''
+        setVoiceId(chosen)
+        if (chosen) setVoice(chosen)
+      })
+      .catch(() => {
+        // Sans backend, le repli navigateur reste disponible.
+      })
+    return () => { alive = false }
+  }, [])
 
   // On reste en bas de la conversation après chaque nouveau message.
   useEffect(() => {
@@ -81,6 +120,7 @@ export default function ChatPage({ speechRef }) {
         conversation_id: conversationId,
         language: language || null,
         mode,
+        llm_api_key: getApiKey() || undefined,
       })
       setConversationId(response.conversation_id)
       setMessages((previous) => [
@@ -146,8 +186,49 @@ export default function ChatPage({ speechRef }) {
               ))}
             </select>
           </label>
+
+          <button
+            type="button"
+            className={`button ${keySet ? 'button--primary' : ''}`}
+            onClick={() => setShowKey(!showKey)}
+            title="Coller une clé Groq ou OpenAI-compatible"
+          >
+            Clé API {keySet ? '✓' : ''}
+          </button>
         </div>
       </div>
+
+      {showKey && (
+        <div className="api-key-panel">
+          <label className="label" htmlFor="llm-key">Clé LLM (Groq / OpenAI-compatible)</label>
+          <div className="api-key-panel__row">
+            <input
+              id="llm-key"
+              className="input"
+              type="password"
+              autoComplete="off"
+              placeholder="gsk_…"
+              value={keyInput}
+              onChange={(event) => setKeyInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') saveKey()
+              }}
+            />
+            <button type="button" className="button button--primary" onClick={saveKey} disabled={!keyInput.trim()}>
+              Enregistrer
+            </button>
+            {keySet && (
+              <button type="button" className="button button--ghost" onClick={removeKey}>
+                Supprimer
+              </button>
+            )}
+          </div>
+          <p className="card__hint">
+            La clé reste dans ce navigateur et n'est envoyée qu'avec la question.
+            Créez une clé gratuite sur console.groq.com/keys.
+          </p>
+        </div>
+      )}
 
       <div className="chat__messages" aria-live="polite">
         {messages.length === 0 && !sending && (
@@ -232,11 +313,31 @@ export default function ChatPage({ speechRef }) {
           type="button"
           className="button"
           onClick={() => setVoiceEnabled(!voiceEnabled)}
-          disabled={!capabilities.tts}
+          disabled={!capabilities.tts && !capabilities.edge}
           aria-pressed={voiceEnabled}
         >
           Voix {voiceEnabled ? 'activée' : 'désactivée'}
         </button>
+
+        {voices.length > 0 && (
+          <label className="chat__langue">
+            <span className="label" style={{ margin: 0 }}>Voix</span>
+            <select
+              className="input"
+              value={voiceId}
+              onChange={(event) => {
+                setVoiceId(event.target.value)
+                setVoice(event.target.value)
+              }}
+            >
+              {voices.map((voice) => (
+                <option key={voice.id} value={voice.id}>
+                  {voice.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         {(speaking || listening) && (
           <button type="button" className="button button--ghost" onClick={stopSpeaking}>

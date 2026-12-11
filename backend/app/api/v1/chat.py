@@ -33,6 +33,7 @@ def post_chat(
         conversation_id=payload.conversation_id,
         language=payload.language,
         mode=payload.mode,
+        llm_api_key=payload.llm_api_key,
     )
     return ChatResponse(**result)
 

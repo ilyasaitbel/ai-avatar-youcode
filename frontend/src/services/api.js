@@ -80,6 +80,38 @@ async function request(path, options = {}) {
   return response.json()
 }
 
+/**
+ * Requête binaire (MP3). On garde les mêmes en-têtes et la même gestion
+ * d'erreur que `request`, mais on renvoie un ArrayBuffer lisible par Web Audio.
+ */
+async function requestAudio(path, body) {
+  const headers = { Accept: 'audio/mpeg', 'Content-Type': 'application/json' }
+  if (authToken) headers.Authorization = `Bearer ${authToken}`
+
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    })
+  } catch (cause) {
+    throw new ApiError("Impossible de joindre le service vocal.", 0, { cause })
+  }
+
+  if (!response.ok) {
+    let detail = `Erreur ${response.status}.`
+    try {
+      const data = await response.json()
+      if (typeof data.detail === 'string') detail = data.detail
+    } catch {
+      /* réponse non JSON */
+    }
+    throw new ApiError(detail, response.status)
+  }
+  return response.arrayBuffer()
+}
+
 // --- Système ---
 export const fetchHealth = (signal) => request('/health', { signal })
 
@@ -101,6 +133,10 @@ export const uploadDocument = (file) => {
 export const sendMessage = (payload) => request('/chat', { method: 'POST', body: payload })
 export const listConversations = () => request('/conversations')
 export const getConversation = (id) => request(`/conversations/${id}`)
+
+// --- Voix neuronales ---
+export const listVoices = () => request('/speech/voices')
+export const synthesizeSpeech = (payload) => requestAudio('/speech/synthesize', payload)
 
 // --- Administration ---
 export const fetchStats = () => request('/admin/stats')

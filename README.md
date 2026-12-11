@@ -50,8 +50,8 @@ Chaque réponse affiche ses **sources**.
 
 | Domaine | Contenu | État |
 |---|---|---|
-| 🧍 Avatar 3D | Modèle VRM Seed-san, cadrage automatique sur le visage, pose de repos, clignement, regard, expressions | ✅ Réalisé |
-| 🗣️ Voix | Synthèse vocale du navigateur, dictée au micro, 3 langues, lip sync sur 5 voyelles VRM | ✅ Réalisé |
+| 🧍 Avatar 3D | Modèle VRM Seed-san, cadrage automatique, pose de repos, 6 expressions, couleurs tenue/cheveux, bras robotique masquable | ✅ Réalisé |
+| 🗣️ Voix | Voix neuronales edge-tts (FR/EN/AR, sans clé), dictée au micro, lip sync analysé depuis le MP3 | ✅ Réalisé |
 | 💬 Chat | Chat texte, historique, contexte conversationnel | ✅ |
 | 🧠 IA | LLM (API OpenAI-compatible) + prompt métier + repli sans clé API | ✅ |
 | 📚 RAG | Upload PDF/DOCX/TXT/MD, chunking, embeddings multilingues, ChromaDB, sources | ✅ |
@@ -178,10 +178,11 @@ La réponse affiche ses **sources** avec un pourcentage de pertinence. Une
 question hors documents (« prix d'un aspirateur industriel ») doit répondre
 qu'il ne trouve pas l'information.
 
-> Sans clé `LLM_API_KEY`, l'assistant fonctionne en **mode extractif** : il cite
-> les passages pertinents au lieu de les reformuler. C'est volontaire — le
-> pipeline complet reste démontrable hors-ligne. Ajouter une clé dans `.env`
-> active la génération par LLM sans changer une ligne de code.
+> Sans clé, l'assistant fonctionne en **mode extractif** : il cite les passages
+> pertinents au lieu de les reformuler. Pour le **mode Général**, cliquez sur
+> « Clé API » dans le chat et collez une clé Groq (ou OpenAI-compatible). La
+> clé reste dans le navigateur et n'est envoyée qu'avec la question. Une clé
+> peut aussi être définie côté serveur avec `LLM_API_KEY` dans `backend/.env`.
 
 ---
 
@@ -275,19 +276,21 @@ Détail complet, avec écarts identifiés et corrections : [`docs/CAHIER_DES_CHA
 
 Ce projet ne prétend pas faire ce qu'il ne fait pas :
 
-- **Lip sync** : ouverture de bouche pilotée par les événements `boundary` de
-  la synthèse vocale et, côté micro, par le niveau RMS analysé en Web Audio.
-  Les cinq voyelles VRM sont utilisées, mais ce n'est pas un alignement
-  phonétique exact.
-- **Vêtements** : catalogue de matériaux, accessoires et modèles VRM
-  interchangeables. L'import d'image extrait une palette de couleurs — il ne
-  génère pas de vêtement 3D.
-- **LLM** : modèle existant appelé via API (ou petit modèle local en secours),
-  pas un modèle entraîné maison.
-- **Périmètre** : deux modes coexistent. Le mode **Général** répond librement
-  mais nécessite une clé `LLM_API_KEY`. Sans clé, le mode **Entreprise** reste
-  fonctionnel : il répond uniquement depuis les documents et affiche ses
-  sources. La dictée vocale nécessite Chrome ou Edge.
+- **Lip sync** : avec les voix neuronales, la bouche suit le vrai signal MP3
+  analysé par `AnalyserNode` (niveau RMS + bandes de fréquences). En repli
+  navigateur, elle suit les événements `boundary`. Les cinq voyelles VRM sont
+  utilisées, mais ce n'est pas un alignement phonétique exact.
+- **Voix** : `edge-tts` (GitHub rany2/edge-tts, LGPLv3) utilise le service
+  vocal en ligne de Microsoft Edge, sans clé mais avec connexion Internet.
+  Sans réseau, le projet bascule sur les voix du navigateur.
+- **Vêtements** : les couleurs sont appliquées aux matériaux existants du VRM.
+  Aucun vêtement 3D n'est généré à partir d'une image.
+- **LLM** : modèle existant appelé via API (Groq par défaut), pas un modèle
+  entraîné maison.
+- **Périmètre** : le mode **Général** répond librement avec une clé fournie
+  par l'utilisateur ; sans clé, le mode **Entreprise** reste fonctionnel :
+  il répond depuis les documents et affiche ses sources. La dictée vocale
+  nécessite Chrome ou Edge.
 
 ---
 

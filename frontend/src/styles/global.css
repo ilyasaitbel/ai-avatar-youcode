@@ -798,6 +798,30 @@ code {
   font-size: 0.72rem;
 }
 
+.api-key-panel {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.api-key-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.api-key-panel__row .input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.api-key-panel .card__hint {
+  margin: var(--space-2) 0 0;
+}
+
 .chat__speech {
   display: flex;
   flex-wrap: wrap;
@@ -973,6 +997,51 @@ code {
 .avatar-expressions .button {
   padding: 0.38rem 0.65rem;
   font-size: 0.76rem;
+}
+
+.avatar-customizer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.avatar-customizer summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.avatar-customizer__group {
+  margin-top: var(--space-3);
+}
+
+.avatar-customizer__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch--active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.avatar-customizer__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
 }
 
 .avatar-chat__hint {

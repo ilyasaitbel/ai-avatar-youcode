@@ -229,13 +229,13 @@ le budget matériel et le temps du projet.
 
 **Approche réellement implémentée (phase 07) et défendable** :
 
-1. **Voix de l'assistant** — le texte est découpé en phrases, puis lu par
-   `speechSynthesis` (Web Speech API). Le navigateur ne permet pas de router
-   cette voix vers un `AnalyserNode` : on utilise donc les événements
-   `boundary` (début de mot) pour déclencher l'ouverture de la bouche. La
-   lettre courante choisit le visème `aa`, `ee`, `ih`, `oh` ou `ou`. Un
-   oscillateur de secours maintient un léger mouvement si le navigateur
-   n'émet pas de `boundary`.
+1. **Voix de l'assistant** — le backend synthétise le texte en MP3 avec
+   `edge-tts` (voix neuronales FR/EN/AR, sans clé). Le navigateur décode ce
+   MP3 dans un `AudioBufferSourceNode` relié à un `AnalyserNode` : le niveau
+   RMS réel pilote l'ouverture de la bouche et les bandes de fréquences
+   choisissent le visème `aa`, `ee`, `ih`, `oh` ou `ou`. Si le service est
+   hors ligne, on retombe sur `speechSynthesis` : les événements `boundary`
+   (début de mot) déclenchent alors la bouche, avec un oscillateur de secours.
 2. **Voix de l'utilisateur** — le micro est analysé en temps réel via un
    `AnalyserNode` (Web Audio API). Le niveau RMS du signal pilote directement
    l'ouverture de la bouche, exactement comme demandé : l'avatar « bouge avec

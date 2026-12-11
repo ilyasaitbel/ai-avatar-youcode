@@ -39,18 +39,21 @@ const EXPRESSIONS = {
   happy: 'happy',
   thinking: 'sad',
   surprised: 'surprised',
+  angry: 'angry',
+  wink: 'blinkLeft',
 }
 
 // Les cinq voyelles standard d'un VRM, utilisées pour le lip sync.
 const MOUTH_EXPRESSIONS = ['aa', 'ee', 'ih', 'oh', 'ou']
 
-function AvatarModel({ expression, speechRef }) {
+function AvatarModel({ expression, speechRef, style }) {
   // Le plugin VRM sait lire le squelette, les matériaux MToon et les
   // blendshapes. C'est la méthode officielle avec three-vrm v3.
   const gltf = useGLTF(MODEL_URL, false, false, extendLoader)
   const { camera, pointer } = useThree()
   const controls = useThree((state) => state.controls)
   const blinkState = useRef({ nextBlink: 2.5, start: -1 })
+  const hairMapsRef = useRef(new Map())
 
   const vrm = useMemo(() => {
     const instance = gltf.userData.vrm
@@ -135,6 +138,54 @@ function AvatarModel({ expression, speechRef }) {
     const roboPole = vrm.scene.getObjectByName('robo_root_pole')
     if (roboPole) roboPole.rotation.z = 1.0
   }, [vrm])
+
+  /**
+   * Personnalisation : couleurs des vêtements et des cheveux, et affichage
+   * du bras robotique. On ne touche ni à la peau ni aux yeux : ces matériaux
+   * sont partagés avec le visage et sont déjà texturés.
+   */
+  useEffect(() => {
+    if (!vrm) return
+
+    const outfitMaterials = new Set([
+      'huku_bake', 'wear_metal', 'armgear_plastic',
+      'backpack_plastic', 'backpack_metal',
+    ])
+
+    vrm.scene.traverse((object) => {
+      if (!object.isMesh) return
+
+      if (object.name === 'robo_arm') {
+        object.visible = style.roboArm !== false
+      }
+
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      materials.forEach((material) => {
+        if (!material?.color) return
+        if (object.name === 'hair' || object.name === 'hair_tail') {
+          if (material.name === 'hair') {
+            if (!hairMapsRef.current.has(material)) {
+              hairMapsRef.current.set(material, material.map)
+            }
+            const hairColor = style.hair || '#ffffff'
+            if (hairColor === '#ffffff') {
+              // On restaure la texture d'origine pour retrouver le noir naturel.
+              material.map = hairMapsRef.current.get(material)
+              material.color.set('#ffffff')
+            } else {
+              // Une texture noire multipliée reste noire : on la retire pour
+              // que la couleur choisie soit réellement visible.
+              material.map = null
+              material.color.set(hairColor)
+            }
+            material.needsUpdate = true
+          }
+        } else if (outfitMaterials.has(material.name)) {
+          material.color.set(style.outfit || '#ffffff')
+        }
+      })
+    })
+  }, [vrm, style])
 
   useFrame(({ clock }, delta) => {
     if (!vrm) return
@@ -230,8 +281,11 @@ function LoadingAvatar() {
  * `expression` : neutral | happy | thinking | surprised
  * `speechRef`  : ref partagée avec useSpeechAvatar, lue à chaque frame pour
  *                animer la bouche sans provoquer de rendu React.
+ * `style`      : { outfit, hair, roboArm } — personnalisation de l'avatar.
  */
-export default function AvatarStage({ expression = 'neutral', speechRef }) {
+export default function AvatarStage({ expression = 'neutral', speechRef, style }) {
+  const look = style || { outfit: '#ffffff', hair: '#ffffff', roboArm: true }
+
   return (
     <div className="avatar-stage" aria-label="Avatar 3D animé">
       <Canvas
@@ -251,7 +305,7 @@ export default function AvatarStage({ expression = 'neutral', speechRef }) {
         <directionalLight position={[-3, 2, 1]} intensity={0.6} color="#7fa0ff" />
 
         <Suspense fallback={<LoadingAvatar />}>
-          <AvatarModel expression={expression} speechRef={speechRef} />
+          <AvatarModel expression={expression} speechRef={speechRef} style={look} />
         </Suspense>
 
         <ContactShadows

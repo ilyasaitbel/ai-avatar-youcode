@@ -91,11 +91,13 @@ def build_system_prompt(language: str, mode: str = "company") -> str:
 class OpenAICompatibleProvider:
     """Appelle une API de type OpenAI `/chat/completions`."""
 
-    def __init__(self) -> None:
+    def __init__(self, api_key: str | None = None) -> None:
         settings = get_settings()
         self.name = settings.llm_model
         self._url = settings.llm_base_url.rstrip("/") + "/chat/completions"
-        self._key = settings.llm_api_key
+        # Une clé saisie dans l'interface est utilisée pour cette requête ;
+        # sinon on retombe sur la configuration serveur (.env).
+        self._key = (api_key or settings.llm_api_key).strip()
         self._model = settings.llm_model
         self._temperature = settings.llm_temperature
         self._max_tokens = settings.llm_max_tokens
@@ -263,8 +265,8 @@ class ExtractiveProvider:
 
 
 @lru_cache
-def get_provider() -> LLMProvider:
-    """Renvoie le fournisseur configuré (clé API présente ou non)."""
+def get_default_provider() -> LLMProvider:
+    """Fournisseur configuré côté serveur, mis en cache (une seule fois)."""
     settings = get_settings()
     if settings.llm_api_key.strip():
         logger.info("LLM : %s via %s", settings.llm_model, settings.llm_base_url)
@@ -272,3 +274,14 @@ def get_provider() -> LLMProvider:
 
     logger.warning("Aucune clé LLM_API_KEY : mode extractif (réponses issues des documents).")
     return ExtractiveProvider()
+
+
+def get_provider(api_key: str | None = None) -> LLMProvider:
+    """Renvoie le fournisseur à utiliser pour une requête.
+
+    Une clé transmise par l'utilisateur crée un provider dédié, **jamais mis en
+    cache** : elle ne doit pas survivre à la requête côté serveur.
+    """
+    if api_key and api_key.strip():
+        return OpenAICompatibleProvider(api_key=api_key)
+    return get_default_provider()

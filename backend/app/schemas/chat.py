@@ -24,6 +24,9 @@ class ChatRequest(BaseModel):
     # "general" : l'assistant répond librement (LLM requis).
     # "company" : réponse fondée uniquement sur les documents de l'entreprise.
     mode: Literal["general", "company"] = "company"
+    # Clé saisie dans l'interface (facultative). Elle n'est ni journalisée ni
+    # persistée : elle sert uniquement à l'appel LLM de cette requête.
+    llm_api_key: str | None = Field(default=None, max_length=400)
 
 
 class ChatResponse(BaseModel):
