@@ -32,6 +32,7 @@ def post_chat(
         question=payload.message,
         conversation_id=payload.conversation_id,
         language=payload.language,
+        mode=payload.mode,
     )
     return ChatResponse(**result)
 

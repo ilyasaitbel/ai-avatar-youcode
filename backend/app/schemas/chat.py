@@ -1,6 +1,7 @@
 """Schémas Pydantic du chat et des conversations."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,6 +21,9 @@ class ChatRequest(BaseModel):
     conversation_id: int | None = None
     # "fr", "en", "ar" ou None pour détection automatique
     language: str | None = Field(default=None, max_length=5)
+    # "general" : l'assistant répond librement (LLM requis).
+    # "company" : réponse fondée uniquement sur les documents de l'entreprise.
+    mode: Literal["general", "company"] = "company"
 
 
 class ChatResponse(BaseModel):
@@ -29,6 +33,7 @@ class ChatResponse(BaseModel):
     answer: str
     provider: str
     language: str
+    mode: str
     sources: list[SourceOut]
     latency_ms: int
 

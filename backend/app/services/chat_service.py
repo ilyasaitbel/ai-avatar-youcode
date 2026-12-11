@@ -19,7 +19,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ai.llm.provider import ExtractiveProvider, LLMUnavailableError, get_provider
+from ai.llm.provider import ExtractiveProvider, LLMAnswer, LLMUnavailableError, get_provider
 from ai.rag.pipeline import search
 from app.models.entities import Conversation, Message, User
 
@@ -83,8 +83,20 @@ def _get_or_create_conversation(
     return conversation
 
 
-def ask(db: Session, user: User, question: str, conversation_id: int | None, language: str | None) -> dict:
-    """Traite une question et renvoie la réponse complète."""
+def ask(
+    db: Session,
+    user: User,
+    question: str,
+    conversation_id: int | None,
+    language: str | None,
+    mode: str = "general",
+) -> dict:
+    """Traite une question et renvoie la réponse complète.
+
+    Deux modes :
+    - `company` : RAG obligatoire, la réponse est limitée aux documents ;
+    - `general` : le LLM répond librement, sans recherche documentaire.
+    """
     started = time.perf_counter()
     question = question.strip()
 
@@ -93,21 +105,63 @@ def ask(db: Session, user: User, question: str, conversation_id: int | None, lan
         language = "fr"
 
     conversation = _get_or_create_conversation(db, user, conversation_id, question, language)
+    provider = get_provider()
 
-    # --- Recherche dans les documents de l'entreprise ---
-    chunks = search(company_id=user.company_id, question=question)
+    # --- Sélection du mode ---
+    if mode == "company":
+        chunks = search(company_id=user.company_id, question=question)
+    else:
+        # Sans LLM, on ne peut pas inventer une réponse générale : on l'explique
+        # au lieu de faire semblant.
+        if isinstance(provider, ExtractiveProvider):
+            answer = LLMAnswer(
+                text=(
+                    "Le mode général a besoin d'un modèle de langage. "
+                    "Ajoutez une clé LLM_API_KEY dans le fichier .env pour répondre "
+                    "à n'importe quelle question. En attendant, le mode Entreprise "
+                    "utilise vos documents."
+                ),
+                provider="needs-llm",
+            )
+            return _persist_and_build(
+                db, conversation, user, question, language, mode, answer, chunks=[], started=started
+            )
+        chunks = []  # mode général : aucun contexte documentaire requis
 
     # --- Génération ---
-    provider = get_provider()
     try:
-        answer = provider.answer(question, chunks, language)
+        answer = provider.answer(question, chunks, language, mode=mode)
     except LLMUnavailableError:
-        # Le LLM est tombé : on bascule sur les extraits plutôt que de renvoyer
-        # une erreur 500 à l'utilisateur.
         logger.warning("Bascule en mode extractif (LLM indisponible).")
-        answer = ExtractiveProvider().answer(question, chunks, language)
+        if mode == "company":
+            answer = ExtractiveProvider().answer(question, chunks, language, mode=mode)
+        else:
+            answer = LLMAnswer(
+                text="Le service de langage est momentanément indisponible. Réessayez dans un instant.",
+                provider="llm-unavailable",
+            )
 
-    # --- Persistance ---
+    return _persist_and_build(
+        db, conversation, user, question, language, mode, answer, chunks=chunks, started=started
+    )
+
+
+def _persist_and_build(
+    db: Session,
+    conversation: Conversation,
+    user: User,
+    question: str,
+    language: str,
+    mode: str,
+    answer,
+    chunks: list,
+    started: float,
+) -> dict:
+    """Enregistre l'échange et construit la réponse HTTP.
+
+    Fonction séparée pour éviter de dupliquer la persistance entre les chemins
+    (LLM disponible, repli extractif, clé manquante).
+    """
     # On ne renvoie que les passages réellement cités (mode extractif), ou tout
     # le contexte transmis au modèle (mode LLM).
     cited = answer.used_sources if answer.used_sources is not None else chunks
@@ -134,6 +188,7 @@ def ask(db: Session, user: User, question: str, conversation_id: int | None, lan
         "answer": answer.text,
         "provider": answer.provider,
         "language": language,
+        "mode": mode,
         "sources": sources,
         "latency_ms": int((time.perf_counter() - started) * 1000),
     }

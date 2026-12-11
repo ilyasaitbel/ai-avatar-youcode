@@ -706,6 +706,12 @@ code {
   min-width: 150px;
 }
 
+.chat__controls {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
 .chat__messages {
   flex: 1;
   display: flex;
@@ -790,6 +796,24 @@ code {
   color: var(--text-dim);
   font-family: var(--font-mono);
   font-size: 0.72rem;
+}
+
+.chat__speech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.chat__speech .button {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.chat__speech-status {
+  margin: 0 0 var(--space-3);
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
 .chat__form {
@@ -898,5 +922,79 @@ code {
   .table {
     display: block;
     overflow-x: auto;
+  }
+}
+
+/* ============================================================
+   Avatar 3D + chat
+   ============================================================ */
+
+.avatar-chat {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.avatar-chat__panel {
+  position: sticky;
+  top: 88px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.avatar-stage {
+  height: 440px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(109, 139, 255, 0.2), transparent 62%),
+    linear-gradient(180deg, #111a2e, #070b16);
+  cursor: grab;
+}
+
+.avatar-stage:active {
+  cursor: grabbing;
+}
+
+.avatar-stage canvas {
+  display: block;
+}
+
+.avatar-expressions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.avatar-expressions .button {
+  padding: 0.38rem 0.65rem;
+  font-size: 0.76rem;
+}
+
+.avatar-chat__hint {
+  padding: 0 var(--space-4) var(--space-4);
+  margin: 0;
+  text-align: center;
+}
+
+.avatar-chat__conversation {
+  min-width: 0; /* indispensable pour que le texte ne déborde pas de la grille */
+}
+
+@media (max-width: 960px) {
+  .avatar-chat {
+    grid-template-columns: 1fr;
+  }
+
+  .avatar-chat__panel {
+    position: static;
+  }
+
+  .avatar-stage {
+    height: 360px;
   }
 }

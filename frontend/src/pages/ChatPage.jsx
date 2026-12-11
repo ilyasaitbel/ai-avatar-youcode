@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../services/api'
+import useSpeechAvatar from '../avatar/useSpeechAvatar'
 
 /**
  * Page de chat.
@@ -11,6 +12,9 @@ import * as api from '../services/api'
  *
  * Afficher les sources n'est pas décoratif : c'est ce qui permet à
  * l'utilisateur de vérifier l'information, et c'est le principe même du RAG.
+ *
+ * `speechRef` est fourni par AvatarChatPage : la réponse est lue à voix
+ * haute et le même Signal pilote la bouche du modèle 3D (lip sync).
  */
 
 const LANGUAGES = [
@@ -22,17 +26,39 @@ const LANGUAGES = [
 
 const PROVIDER_LABELS = {
   extractive: 'Extraits de documents (sans LLM)',
+  'needs-llm': 'Clé LLM requise',
+  'llm-unavailable': 'LLM indisponible',
 }
 
-export default function ChatPage() {
+export default function ChatPage({ speechRef }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState('')
+  const [mode, setMode] = useState('general')
   const [conversationId, setConversationId] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
   const endOfMessages = useRef(null)
+
+  // La dictée vocale remplit le champ : on garde ce texte déjà saisi.
+  const handleTranscript = useCallback((text) => {
+    if (!text) return
+    setInput((previous) => (previous ? `${previous} ${text}` : text))
+  }, [])
+
+  const {
+    speak,
+    stopSpeaking,
+    startListening,
+    stopListening,
+    speaking,
+    listening,
+    voiceEnabled,
+    setVoiceEnabled,
+    status,
+    capabilities,
+  } = useSpeechAvatar({ speechRef, onTranscript: handleTranscript, language })
 
   // On reste en bas de la conversation après chaque nouveau message.
   useEffect(() => {
@@ -54,6 +80,7 @@ export default function ChatPage() {
         message: text,
         conversation_id: conversationId,
         language: language || null,
+        mode,
       })
       setConversationId(response.conversation_id)
       setMessages((previous) => [
@@ -67,6 +94,9 @@ export default function ChatPage() {
           language: response.language,
         },
       ])
+
+      // L'avatar « parle » réellement : synthèse vocale + lip sync.
+      speak(response.answer, response.language || language || null)
     } catch (apiError) {
       setError(apiError.message)
       // On retire la question optimiste : elle n'a pas été enregistrée.
@@ -83,26 +113,40 @@ export default function ChatPage() {
         <div>
           <h1 className="card__title">Conversation</h1>
           <p className="card__hint">
-            L'assistant répond uniquement à partir des documents de votre entreprise.
+            {mode === 'general'
+              ? 'Mode général : l’assistant peut répondre à tout (une clé LLM est nécessaire).'
+              : 'Mode Entreprise : réponses fondées uniquement sur vos documents, avec sources.'}
           </p>
         </div>
 
-        <label className="chat__langue">
-          <span className="label" style={{ margin: 0 }}>
-            Langue
-          </span>
-          <select
-            className="input"
-            value={language}
-            onChange={(event) => setLanguage(event.target.value)}
-          >
-            {LANGUAGES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="chat__controls">
+          <label className="chat__langue">
+            <span className="label" style={{ margin: 0 }}>
+              Mode
+            </span>
+            <select className="input" value={mode} onChange={(event) => setMode(event.target.value)}>
+              <option value="general">Général</option>
+              <option value="company">Entreprise</option>
+            </select>
+          </label>
+
+          <label className="chat__langue">
+            <span className="label" style={{ margin: 0 }}>
+              Langue
+            </span>
+            <select
+              className="input"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+            >
+              {LANGUAGES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
       <div className="chat__messages" aria-live="polite">
@@ -168,6 +212,40 @@ export default function ChatPage() {
           {error}
         </p>
       )}
+
+      <div className="chat__speech" role="group" aria-label="Commandes vocales de l'avatar">
+        <button
+          type="button"
+          className={`button ${listening ? 'button--danger' : ''}`}
+          onClick={listening ? stopListening : startListening}
+          disabled={!capabilities.recognition}
+          title={
+            capabilities.recognition
+              ? 'Dicter votre question avec le micro'
+              : 'Reconnaissance vocale disponible sur Chrome et Edge'
+          }
+        >
+          {listening ? 'Arrêter l’écoute' : 'Parler au micro'}
+        </button>
+
+        <button
+          type="button"
+          className="button"
+          onClick={() => setVoiceEnabled(!voiceEnabled)}
+          disabled={!capabilities.tts}
+          aria-pressed={voiceEnabled}
+        >
+          Voix {voiceEnabled ? 'activée' : 'désactivée'}
+        </button>
+
+        {(speaking || listening) && (
+          <button type="button" className="button button--ghost" onClick={stopSpeaking}>
+            Arrêter la voix
+          </button>
+        )}
+      </div>
+
+      {status && <p className="chat__speech-status">{status}</p>}
 
       <form className="chat__form" onSubmit={handleSubmit}>
         <label className="sr-only" htmlFor="question">

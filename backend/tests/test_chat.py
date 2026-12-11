@@ -145,3 +145,31 @@ def test_stats_are_computed_for_the_company(client: TestClient, admin_headers: d
 
 def test_stats_require_admin(client: TestClient, user_headers: dict) -> None:
     assert client.get("/api/v1/admin/stats", headers=user_headers).status_code == 403
+
+
+def test_general_mode_without_api_key_explains_what_is_missing(
+    client: TestClient, admin_headers: dict
+) -> None:
+    """En mode général sans clé LLM, l'API ne simule pas une réponse : elle explique."""
+    response = client.post(
+        "/api/v1/chat",
+        headers=admin_headers,
+        json={"message": "Who was Isaac Newton?", "mode": "general"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "general"
+    assert body["provider"] == "needs-llm"
+    assert "LLM_API_KEY" in body["answer"]
+    assert body["sources"] == []
+
+
+def test_invalid_mode_is_rejected(client: TestClient, admin_headers: dict) -> None:
+    response = client.post(
+        "/api/v1/chat",
+        headers=admin_headers,
+        json={"message": "Bonjour", "mode": "inconnu"},
+    )
+
+    assert response.status_code == 422

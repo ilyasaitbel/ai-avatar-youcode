@@ -45,8 +45,8 @@ Pour éviter tout malentendu lors de la soutenance, voici les limites assumées 
 |---|---|
 | Un générateur de vêtements 3D à partir d'une image | L'import d'image sert de **référence visuelle** (affichage + extraction de palette appliquée aux matériaux). Aucun modèle de génération 3D de vêtement n'est entraîné. |
 | Un LLM entraîné maison | On utilise un LLM existant (API ou petit modèle local) derrière une abstraction. Le travail d'ingénierie porte sur le RAG, les agents, les guardrails et l'intégration. |
-| Un lip sync phonétique parfait | Le lip sync est une **approximation par enveloppe énergétique** de l'audio (voir §6). Un alignement phonétique réel demanderait un forced aligner, hors budget matériel. |
-| Un chatbot généraliste | Le périmètre est celui des documents de l'entreprise. Hors périmètre → réponse de repli explicite. |
+| Un lip sync phonétique parfait | Le lip sync est une **approximation pilotée par l'énergie audio et les frontières de mots** (voir §6). Un alignement phonétique réel demanderait un forced aligner, hors budget matériel. |
+| Un chatbot généraliste sans modèle | Le mode Général répond librement mais exige une clé LLM. Sans clé, seul le mode Entreprise (fondé sur les documents, avec sources) fonctionne — et il le dit explicitement. |
 
 ---
 
@@ -227,15 +227,24 @@ Un lip sync exact exige une **alignement phonème/audio** (ex. Montreal Forced
 Aligner) ou un modèle audio→visème. Ce n'est pas réalisable de façon fiable dans
 le budget matériel et le temps du projet.
 
-**Approche retenue et défendable** :
-1. Le texte de la réponse est découpé en phrases.
-2. L'audio TTS est analysé côté navigateur via `AnalyserNode` (Web Audio API) :
-   énergie globale + énergie dans 3 bandes de fréquences.
-3. L'énergie globale pilote l'ouverture de la bouche (`aa`) ;
-   le ratio des bandes basses/moyennes/hautes choisit un visème approchant
-   (`aa`, `ih`, `ou`, `ee`, `oh`).
-4. Un lissage (interpolation) évite les saccades, et une fermeture rapide
-   simule les occlusives.
+**Approche réellement implémentée (phase 07) et défendable** :
+
+1. **Voix de l'assistant** — le texte est découpé en phrases, puis lu par
+   `speechSynthesis` (Web Speech API). Le navigateur ne permet pas de router
+   cette voix vers un `AnalyserNode` : on utilise donc les événements
+   `boundary` (début de mot) pour déclencher l'ouverture de la bouche. La
+   lettre courante choisit le visème `aa`, `ee`, `ih`, `oh` ou `ou`. Un
+   oscillateur de secours maintient un léger mouvement si le navigateur
+   n'émet pas de `boundary`.
+2. **Voix de l'utilisateur** — le micro est analysé en temps réel via un
+   `AnalyserNode` (Web Audio API). Le niveau RMS du signal pilote directement
+   l'ouverture de la bouche, exactement comme demandé : l'avatar « bouge avec
+   la parole ». La reconnaissance vocale du navigateur transcrit la question.
+3. Un `requestAnimationFrame` met à jour un simple objet partagé
+   (`{ level, vowel, source }`), lu par la boucle de rendu Three.js. Aucun
+   rendu React n'est déclenché à 60 fps.
+4. Une enveloppe sinusoïdale évite les saccades ; la mâchoire se referme
+   entre les mots.
 
 C'est une **approximation visuelle crédible**, pas une transcription
 phonétique. Ce point sera dit explicitement en soutenance.

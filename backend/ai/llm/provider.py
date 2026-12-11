@@ -54,18 +54,28 @@ class LLMAnswer:
 class LLMProvider(Protocol):
     name: str
 
-    def answer(self, question: str, contexts: list[RetrievedChunk], language: str) -> LLMAnswer: ...
+    def answer(
+        self, question: str, contexts: list[RetrievedChunk], language: str, mode: str = "company"
+    ) -> LLMAnswer: ...
 
 
-def build_system_prompt(language: str) -> str:
-    """Prompt système : cadre strict pour éviter les inventions.
+def build_system_prompt(language: str, mode: str = "company") -> str:
+    """Prompt système adapté au mode choisi.
 
-    Trois règles seulement, mais non négociables :
-    1. répondre uniquement avec le contexte fourni ;
-    2. si le contexte ne suffit pas, le dire ;
-    3. répondre dans la langue de l'utilisateur.
+    - `company` : réponse strictement limitée au contexte documentaire ;
+    - `general` : assistant polyvalent, sans restriction de périmètre.
     """
     language_name = LANGUAGE_NAMES.get(language, "français")
+
+    if mode == "general":
+        return (
+            "Tu es un assistant virtuel polyvalent, cultivé et serviable.\n"
+            "Réponds à toutes les questions de l'utilisateur, même hors du domaine "
+            "de l'entreprise. Si tu n'es pas sûr, dis-le honnêtement.\n"
+            "Sois clair, concret et réponds en 4 phrases maximum.\n"
+            "Réponds en " + language_name + "."
+        )
+
     return (
         "Tu es l'assistant virtuel d'une entreprise. Tu réponds de façon claire, "
         "courte et professionnelle.\n"
@@ -91,7 +101,9 @@ class OpenAICompatibleProvider:
         self._max_tokens = settings.llm_max_tokens
         self._timeout = settings.llm_timeout_seconds
 
-    def answer(self, question: str, contexts: list[RetrievedChunk], language: str) -> LLMAnswer:
+    def answer(
+        self, question: str, contexts: list[RetrievedChunk], language: str, mode: str = "company"
+    ) -> LLMAnswer:
         context_block = "\n\n".join(
             f"[Source {index + 1} — {chunk.filename}"
             + (f", page {chunk.page}" if chunk.page else "")
@@ -99,16 +111,18 @@ class OpenAICompatibleProvider:
             for index, chunk in enumerate(contexts)
         )
 
+        # En mode général, le contexte est vide et la question est envoyée telle quelle.
+        user_content = (
+            f"CONTEXTE :\n{context_block}\n\nQUESTION : {question}" if context_block else question
+        )
+
         payload = {
             "model": self._model,
             "temperature": self._temperature,
             "max_tokens": self._max_tokens,
             "messages": [
-                {"role": "system", "content": build_system_prompt(language)},
-                {
-                    "role": "user",
-                    "content": f"CONTEXTE :\n{context_block}\n\nQUESTION : {question}",
-                },
+                {"role": "system", "content": build_system_prompt(language, mode)},
+                {"role": "user", "content": user_content},
             ],
         }
 
@@ -210,7 +224,10 @@ class ExtractiveProvider:
             excerpt = excerpt[: self.MAX_CHARS].rsplit(" ", 1)[0] + "…"
         return excerpt
 
-    def answer(self, question: str, contexts: list[RetrievedChunk], language: str) -> LLMAnswer:
+    def answer(
+        self, question: str, contexts: list[RetrievedChunk], language: str, mode: str = "company"
+    ) -> LLMAnswer:
+        # Le mode général est géré en amont : sans LLM, on ne peut pas y répondre.
         not_found = LLMAnswer(
             text="Je ne trouve pas cette information dans les documents de l'entreprise.",
             provider=self.name,

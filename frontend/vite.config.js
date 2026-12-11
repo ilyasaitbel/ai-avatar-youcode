@@ -34,6 +34,10 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: false,
+      // Three.js est volontairement isolé dans un chunk lazy (> 500 kB).
+      // On ne masque pas les vrais problèmes : cette limite ne concerne que
+      // le bundle 3D, chargé uniquement sur la page /chat.
+      chunkSizeWarningLimit: 900,
       // Three.js est volumineux : on isole les grosses dépendances
       // dans un chunk séparé pour ne pas bloquer le premier affichage.
       rollupOptions: {

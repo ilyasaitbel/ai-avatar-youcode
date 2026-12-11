@@ -104,6 +104,9 @@ mlflow.db
 *.ogg
 *.webm
 
+# Exception : l'avatar de démonstration Seed-san (licence documentée).
+!frontend/public/models/seed-san.vrm
+
 # ---------- IDE / OS ----------
 .vscode/
 !.vscode/extensions.json
@@ -118,6 +121,7 @@ desktop.ini
 logs/
 tmp/
 .cache/
+.playwright-cli/
 
 # ---------- Données internes de l'outil (mémoire de session) ----------
 .workbuddy-ai/
